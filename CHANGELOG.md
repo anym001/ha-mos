@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.7](https://github.com/anym001/ha-mos/compare/v0.3.6...v0.3.7) (2026-12-03)
+
+
+### Bug Fixes
+
+* **card:** rebuild bundle for updated frontend dependencies ([eb4df56](https://github.com/anym001/ha-mos/commit/eb4df56e6570f92fd19cbf5443036d4a0bba7d55))
+
 ## [0.3.6](https://github.com/anym001/ha-mos/compare/v0.3.5...v0.3.6) (2026-11-25)
 
 
