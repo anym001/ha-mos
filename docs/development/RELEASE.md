@@ -21,9 +21,15 @@ Releases are managed with [release-please](https://github.com/googleapis/release
         ↓
 4. Developer merges the PR (intentionally, when ready)
         ↓
-5. release-please creates the GitHub Release + Git tag
+5. release-please creates the Git tag and a draft GitHub Release
    manifest.json version is already updated in the merged PR
+        ↓
+6. The workflow builds mos.zip, attaches it and publishes the release
 ```
+
+HACS installs `mos.zip` (`zip_release` in `hacs.json`) and sees a release only once it is published, so it never
+offers one without the zip. If building or attaching fails, the release stays a draft: fix the cause and re-run the
+failed jobs of that `Release Please` run.
 
 ### The Release PR
 

@@ -1,5 +1,7 @@
 {
   "name": "MOS NAS",
   "homeassistant": "2026.8.0",
-  "hacs": "2.0.5"
+  "hacs": "2.0.5",
+  "zip_release": true,
+  "filename": "mos.zip"
 }
