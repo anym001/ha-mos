@@ -222,8 +222,8 @@ Home Assistant instance running and already configured with the included
 
 You can also run tests using `script/test` to ensure your changes don't break existing functionality.
 
-A change to the card in `frontend/` is checked there with `npm run check`, and the rebuilt
-`custom_components/mos/www/mos-card.js` is committed with it — see
+A change to the card in `frontend/` is checked there with `npm run check`. The built
+`custom_components/mos/www/mos-card.js` is not committed; releases build it — see
 [`docs/development/CARD.md`](docs/development/CARD.md).
 
 ## License

@@ -21,7 +21,7 @@ custom_components/mos/
 ├── icon_proxy.py            # Serves guest artwork from Home Assistant's own origin
 ├── manifest.json            # Integration metadata
 ├── www/
-│   └── mos-card.js          # Built MOS NAS Card bundle, from frontend/
+│   └── mos-card.js          # Built MOS NAS Card bundle, from frontend/ (release zip only)
 ├── api/                     # External API communication
 │   ├── __init__.py          # Exception hierarchy and exports
 │   └── client.py            # API client implementation

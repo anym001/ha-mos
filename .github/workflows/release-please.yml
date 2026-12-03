@@ -70,9 +70,6 @@ jobs:
           npm ci
           npm run build
 
-      - name: Bundle matches the tagged source
-        run: git diff --exit-code --stat -- custom_components/mos/www/mos-card.js
-
       - name: Zip the integration
         working-directory: custom_components/mos
         run: zip -r -X "$GITHUB_WORKSPACE/mos.zip" . -x '*/__pycache__/*' '__pycache__/*'

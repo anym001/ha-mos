@@ -38,7 +38,7 @@ npm run lint:format   # prettier --check
 - `tests/` — Vitest suites over the pure logic in `src/devices.ts`, with `tests/fixtures.ts`
   holding registry entries shaped like the ones a live instance sends
 - `rollup.config.js` and `rollup.config.dev.js` — production and dev build config
-- `../custom_components/mos/www/mos-card.js` — the built bundle, committed
+- `../custom_components/mos/www/mos-card.js` — the built bundle, gitignored; releases ship it in `mos.zip`
 - [`../docs/development/CARD.md`](../docs/development/CARD.md) — this card's technical
   documentation; [`README.md`](README.md) is for users
 

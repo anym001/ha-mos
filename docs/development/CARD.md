@@ -29,7 +29,7 @@ frontend/src/
         └── en.json              # English strings
 frontend/tests/                  # Vitest suites over the logic modules
 custom_components/mos/www/
-└── mos-card.js                  # Build output, committed — the file the integration serves
+└── mos-card.js                  # Build output, not committed — the file the integration serves
 ```
 
 `config.ts` and `rows.ts` hold the logic that needs no DOM, no `hass` and no render. It sits there
@@ -309,13 +309,13 @@ Rollup and Terser both target ES2022. Do not lower those targets: Lit 3 uses nat
 syntax, and transpiling to ES5 produces `TypeError: Class constructor cannot be invoked without
 'new'` at runtime.
 
-### The committed bundle
+### The release bundle
 
-HACS installs the repository as it is, so the built bundle is committed. A change under
-`frontend/src/` therefore comes with a rebuilt `custom_components/mos/www/mos-card.js` in the same
-commit. The build is deterministic — the same source and lockfile give the same bytes — and the
-`Card` workflow relies on that: it rebuilds and fails when the result differs from the committed
-file. The bundle is minified, so review the source diff, not the bundle diff.
+The bundle is not committed; `custom_components/mos/www/mos-card.js` is gitignored. The release
+workflow builds it from the release tag and attaches `mos.zip` — the contents of
+`custom_components/mos/` including the bundle — to the GitHub release, and HACS installs that zip
+(`zip_release` in `hacs.json`). A change under `frontend/src/` is therefore a source change only;
+the `Card` workflow checks that it lints, type-checks, tests and builds.
 
 The card carries no version of its own. It is released with the integration, and the integration's
 version is the one Home Assistant shows.
@@ -379,9 +379,7 @@ has a private field. npm installs a single copy as long as the card's version sa
 `package.json` points it at the card's ESLint. Drop the override once the plugin declares support.
 
 A Dependabot update of a package that ends up in the bundle — Lit, `custom-card-helpers`, or a build
-plugin that changes its output — fails the bundle comparison until someone runs `npm run build` on its
-branch and commits the result. Such a commit is `fix(card): …`, so the new bundle reaches users with
-the next release.
+plugin that changes its output — needs no follow-up commit: the next release builds the bundle with it.
 
 ## Development Environment
 
@@ -396,8 +394,8 @@ npm ci
 npm run check
 ```
 
-To try a change in the development instance, run `npm run build` and restart Home Assistant
-(`script/develop`). The integration reads the bundle's hash once at startup and puts it in the URL,
+`script/develop` builds the bundle once when it is missing (`script/hooks/develop.pre.sh`). To try a
+change in the development instance, run `npm run build` and restart Home Assistant (`script/develop`). The integration reads the bundle's hash once at startup and puts it in the URL,
 so a rebuilt bundle reaches the browser only after a restart.
 
 ## Commits and Releases
