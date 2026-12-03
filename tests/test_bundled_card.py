@@ -19,6 +19,16 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 
 
+@pytest.fixture(autouse=True)
+def card_bundle(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Serve a stand-in bundle, since the real one is built only for releases."""
+    bundle = tmp_path / "www" / "mos-card.js"
+    bundle.parent.mkdir()
+    bundle.write_text("customElements.define('mos-card', class extends HTMLElement {});\n")
+    monkeypatch.setattr(bundled_card, "CARD_PATH", bundle)
+    return bundle
+
+
 async def _set_up_with_resource(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry, mock_client: AsyncMock, url: str
 ) -> None:

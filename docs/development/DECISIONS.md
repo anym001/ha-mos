@@ -704,6 +704,39 @@ Inside the Integration_ that kept the card in its own repository.
 
 ---
 
+### Ship the Card Bundle in a Release Zip Instead of Committing It
+
+**Date:** 2026-12-03
+
+**Context:** _Develop the Card in This Repository_ kept the minified bundle committed because HACS installed the
+repository as it was, and the `Card` workflow failed whenever the committed bundle differed from a fresh build. Every
+Dependabot update that changed the build output — rollup, tslib, Lit, `custom-card-helpers` — therefore failed CI
+until someone rebuilt and committed the bundle on the bot's branch, which in turn stopped Dependabot from maintaining
+that pull request.
+
+**Decision:** Stop committing `custom_components/mos/www/mos-card.js`. The `Release Please` workflow builds it from
+the release tag and attaches `mos.zip`, the contents of `custom_components/mos/`, to the release; `hacs.json` sets
+`zip_release` so HACS installs that zip. This supersedes the part of _Develop the Card in This Repository_ that kept
+the bundle committed.
+
+**Rationale:**
+
+- The bundle is derived from source and lockfile, so committing it only created a second copy that could go stale.
+- Dependabot pull requests for the card's dependencies pass or fail on their own merits and can be merged unattended.
+- A bot that rebuilds and commits the bundle on pull requests was rejected: it needs a write token in a job that
+  runs third-party npm install scripts.
+- The build runs in a job without write access; a separate job holding `contents: write` only uploads the zip.
+
+**Consequences:**
+
+- HACS installs releases only; installing a branch or commit through HACS, or copying `custom_components/mos` from
+  the repository, yields the integration without the card (it logs a warning and the entities keep working).
+- The release is not complete until the zip is attached; an update attempted in that window fails.
+- `script/develop` builds the bundle once when it is missing, and `tests/test_bundled_card.py` serves a stand-in.
+- The shipped bundle is no longer visible in any pull request; what it contains is reviewed through the source diff.
+
+---
+
 ## Future Considerations
 
 ### State Restoration

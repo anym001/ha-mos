@@ -161,8 +161,9 @@ git commit -m "feat(sensor): add air quality index sensor"
 
 ## The Bundled Card
 
-The MOS NAS Card is built from `frontend/` and committed as `custom_components/mos/www/mos-card.js`. It has no
-release or version of its own: a `feat(card): …` or `fix(card): …` commit is released with the integration like any
+The MOS NAS Card is built from `frontend/` when a release is created: the `Release Please` workflow builds it from the
+release tag and attaches `mos.zip`, the integration including `www/mos-card.js`, to the release, and HACS installs that
+zip. The bundle is not committed. The card has no release or version of its own: a `feat(card): …` or `fix(card): …` commit is released with the integration like any
 other change, in the same release PR. See [`CARD.md`](CARD.md).
 
 ## GitHub Repository Setup (One-Time)

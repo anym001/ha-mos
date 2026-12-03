@@ -41,11 +41,3 @@ jobs:
 
       - name: Lint, type check, test and build
         run: npm run check
-
-      # HACS ships the committed bundle, so it has to be what the source builds to.
-      - name: Bundle matches the source
-        run: |
-          if ! git diff --exit-code --stat -- ../custom_components/mos/www/mos-card.js; then
-            echo "::error::custom_components/mos/www/mos-card.js is stale. Run 'npm run build' in frontend/ and commit the result."
-            exit 1
-          fi
