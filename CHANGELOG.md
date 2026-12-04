@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.8](https://github.com/anym001/ha-mos/compare/v0.3.7...v0.3.8) (2026-12-04)
+
+
+### Documentation
+
+* install without HACS from the release zip ([1cb3071](https://github.com/anym001/ha-mos/commit/1cb307126b079de5711ca339f2965c792e9253f1))
+
 ## [0.3.7](https://github.com/anym001/ha-mos/compare/v0.3.6...v0.3.7) (2026-12-03)
 
 
