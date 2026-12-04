@@ -731,7 +731,8 @@ the bundle committed.
 
 - HACS installs releases only; installing a branch or commit through HACS, or copying `custom_components/mos` from
   the repository, yields the integration without the card (it logs a warning and the entities keep working).
-- The release is not complete until the zip is attached; an update attempted in that window fails.
+- A release is created as a draft and published only once the zip is attached; if building or attaching fails, it stays
+  a draft until the failed jobs are re-run.
 - `script/develop` builds the bundle once when it is missing, and `tests/test_bundled_card.py` serves a stand-in.
 - The shipped bundle is no longer visible in any pull request; what it contains is reviewed through the source diff.
 
