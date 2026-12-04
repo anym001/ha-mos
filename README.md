@@ -62,7 +62,7 @@ Once MOS NAS is set up, add either card to any dashboard; both are in the card p
 
 [![Open your Home Assistant instance and start setting up a new integration.][config-flow-badge]][config-flow-link]
 
-To install without HACS, copy `custom_components/mos/` into your Home Assistant `custom_components/` directory and restart.
+To install without HACS, download `mos.zip` from the [latest release](https://github.com/anym001/ha-mos/releases/latest), unzip it into `custom_components/mos/` in your Home Assistant configuration directory and restart.
 
 ### What setup asks for
 
