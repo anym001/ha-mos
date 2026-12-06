@@ -3,5 +3,6 @@
   "homeassistant": "2026.8.0",
   "hacs": "2.0.5",
   "zip_release": true,
-  "filename": "mos.zip"
+  "filename": "mos.zip",
+  "hide_default_branch": true
 }
