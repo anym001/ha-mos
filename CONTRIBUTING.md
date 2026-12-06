@@ -114,9 +114,13 @@ system, not "classic").
 This repository was generated from
 [jpawlowski/hacs.integration_blueprint](https://github.com/jpawlowski/hacs.integration_blueprint).
 The [`Sync from Blueprint Template`](.github/workflows/template-sync.yml)
-workflow runs every Monday at 07:00 UTC and opens a pull request whenever the
-blueprint has new commits, so adopting scaffolding improvements is a normal PR
-review — nothing has to be merged that we don't want.
+workflow runs only when started by hand (**Actions → Sync from Blueprint
+Template → Run workflow**) and then opens a pull request with the blueprint's
+new commits. There is no schedule: blueprint changes are adopted selectively,
+see _Sync From the Blueprint Only on Demand_ in
+[`docs/development/DECISIONS.md`](docs/development/DECISIONS.md). A sync pull
+request is opened with the workflow token and starts no CI, so check it out and
+run `script/check` and `script/test` before merging.
 
 **What sync may touch.** Only paths _not_ listed in
 [`.templatesyncignore`](.templatesyncignore): `script/`, `.devcontainer/`,
