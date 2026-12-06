@@ -738,6 +738,39 @@ the bundle committed.
 
 ---
 
+### Sync From the Blueprint Only on Demand
+
+**Date:** 2026-12-06
+
+**Context:** The `Sync from Blueprint Template` workflow opened a pull request from
+`jpawlowski/hacs.integration_blueprint` every week, later every month. Of seven such pull requests one was merged; the
+rest were closed or left open. The last one (#165) touched 172 files, ran no CI because the workflow token starts none,
+conflicted with `main`, failed three tests once merged and brought around 35 manual follow-up steps. Much of it serves
+agents and tools this repository does not use, and this repository has diverged on purpose: the card in `frontend/`,
+its own release job, a second npm project.
+
+**Decision:** Drop the schedule from `template-sync.yml` and keep `workflow_dispatch`. Blueprint changes are adopted
+selectively, when one is worth having, through a manually started sync or by porting the change by hand. #165 is closed
+unmerged.
+
+**Rationale:**
+
+- The structure, tests, release flow and Home Assistant patterns are settled at 0.3.x; what the blueprint still adds
+  is mostly tooling churn, and reviewing it each month cost more than it returned.
+- A sync that cannot be merged without manual repair is a recurring chore, not a convenience.
+- Keeping the workflow runnable by hand costs nothing and keeps the option open; deleting it and `.templatesyncignore`
+  would make a later selective sync harder.
+
+**Consequences:**
+
+- Fixes and improvements to the blueprint's tooling no longer arrive on their own; someone has to look for them.
+- `script/`, `.agents/` and `.devcontainer/` are now this repository's to maintain, even where they still match the
+  blueprint.
+- The blueprint's own ZIP release (`script/build` with a `build.post.sh` hook) is not adopted;
+  _Ship the Card Bundle in a Release Zip Instead of Committing It_ stays this repository's mechanism.
+
+---
+
 ## Future Considerations
 
 ### State Restoration
