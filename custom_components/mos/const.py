@@ -68,6 +68,11 @@ DEFAULT_TIMEOUT = 10
 # that take a few seconds to shut down can trip our own timeout even though
 # the stop succeeds a moment later.
 CONTAINER_ACTION_TIMEOUT = 30
+# Upgrades are different from start/stop: MOS answers only after the pull and
+# recreate have finished, and a multi-service compose stack can take minutes
+# (a four-service stack outlived the 30 s action timeout in real-world
+# testing, leaving Home Assistant to report a failure the server never saw).
+CONTAINER_UPGRADE_TIMEOUT = 300
 
 # Minimum gap between the *starts* of two requests, in seconds.
 #
