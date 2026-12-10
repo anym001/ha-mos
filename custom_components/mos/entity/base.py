@@ -11,7 +11,7 @@ https://developers.home-assistant.io/docs/core/entity/index/#common-properties
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from custom_components.mos.const import ATTRIBUTION, DEVICE_KIND_MODEL_NAMES, MOSDeviceKind
 from custom_components.mos.coordinator import MOSDataUpdateCoordinator
@@ -182,44 +182,43 @@ class MOSEntity(CoordinatorEntity[MOSDataUpdateCoordinator]):
             # both happen to run a container named "database"). A translated device gets
             # the same prefix from its ``server`` placeholder instead, and is named by
             # the device registry rather than here.
-            device_info = DeviceInfo(identifiers={(entry.domain, f"{entry.entry_id}_{device_key}")})
+            # Collected first and passed to DeviceInfo once: item assignment is deprecated since it became a
+            # dataclass, and attribute assignment would fail on the TypedDict of older supported releases.
+            device_fields: dict[str, Any] = {"identifiers": {(entry.domain, f"{entry.entry_id}_{device_key}")}}
             # Left out entirely when the server device is not registered yet: an
             # explicit ``via_device_id=None`` means "no via device" and would
             # detach a link an earlier run had already made.
             server_device_id = entry.runtime_data.server_device_id
             if server_device_id is not None:
-                device_info["via_device_id"] = server_device_id
-            # Assigned rather than passed as **kwargs: unpacking a DeviceInfo into
-            # the constructor erases the per-key types, leaving every field an
-            # untyped object.
+                device_fields["via_device_id"] = server_device_id
             if device_kind is not None:
                 # ``.value`` rather than the member: the device registry stores
                 # this and hands it to the frontend, and a plain string is what
                 # survives that round trip unambiguously.
-                device_info["model_id"] = device_kind.value
+                device_fields["model_id"] = device_kind.value
                 # Set before the hardware block below, so a device that reports
                 # a real model of its own keeps it (see DEVICE_KIND_MODEL_NAMES,
                 # which lists no kind that has one).
                 model_name = DEVICE_KIND_MODEL_NAMES.get(device_kind)
                 if model_name:
-                    device_info["model"] = model_name
+                    device_fields["model"] = model_name
             if device_hardware is None:
-                device_info["manufacturer"] = "MOS"
+                device_fields["manufacturer"] = "MOS"
             else:
                 if device_hardware.manufacturer:
-                    device_info["manufacturer"] = device_hardware.manufacturer
+                    device_fields["manufacturer"] = device_hardware.manufacturer
                 if device_hardware.model:
-                    device_info["model"] = device_hardware.model
+                    device_fields["model"] = device_hardware.model
                 if device_hardware.serial_number:
-                    device_info["serial_number"] = device_hardware.serial_number
+                    device_fields["serial_number"] = device_hardware.serial_number
             if device_configuration_url:
-                device_info["configuration_url"] = device_configuration_url
+                device_fields["configuration_url"] = device_configuration_url
             if device_translation_key:
-                device_info["translation_key"] = device_translation_key
-                device_info["translation_placeholders"] = {"server": entry.title}
+                device_fields["translation_key"] = device_translation_key
+                device_fields["translation_placeholders"] = {"server": entry.title}
             else:
-                device_info["name"] = f"{entry.title} {device_name}" if entry.title else device_name
-            self._attr_device_info = device_info
+                device_fields["name"] = f"{entry.title} {device_name}" if entry.title else device_name
+            self._attr_device_info = DeviceInfo(**device_fields)
             return
 
         self._attr_device_info = server_device_info(entry, coordinator.data)
