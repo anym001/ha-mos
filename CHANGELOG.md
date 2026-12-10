@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.9](https://github.com/anym001/ha-mos/compare/v0.3.8...v0.3.9) (2026-12-10)
+
+
+### Bug Fixes
+
+* **entity:** build device info without deprecated item assignment ([ec7ab94](https://github.com/anym001/ha-mos/commit/ec7ab948952ed8130a0946c907e6157013ec0c8a))
+
 ## [0.3.8](https://github.com/anym001/ha-mos/compare/v0.3.7...v0.3.8) (2026-12-04)
 
 
