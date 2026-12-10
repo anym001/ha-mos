@@ -131,6 +131,12 @@
     },
     "insufficient_read_permission": {
       "message": "The configured API token does not have read access to {resource}, which this integration always needs. Grant it read access to this resource in the MOS web UI."
+    },
+    "docker_update_failed": {
+      "message": "Failed to update Docker container {name}."
+    },
+    "compose_update_failed": {
+      "message": "Failed to update Compose stack {name}."
     }
   },
   "device": {
@@ -560,6 +566,14 @@
       },
       "vm_power": {
         "name": "Power"
+      }
+    },
+    "update": {
+      "docker_update": {
+        "name": "Update"
+      },
+      "compose_update": {
+        "name": "Update"
       }
     }
   },

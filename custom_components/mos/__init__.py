@@ -54,6 +54,7 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.BINARY_SENSOR,
     Platform.SWITCH,
+    Platform.UPDATE,
 ]
 
 # This integration is configured via config entries only

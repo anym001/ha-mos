@@ -131,6 +131,12 @@
     },
     "insufficient_read_permission": {
       "message": "Der konfigurierte API-Token hat keinen Lesezugriff auf {resource}, den diese Integration immer benötigt. Gewähre ihm in der MOS-Web-UI Lesezugriff auf diese Ressource."
+    },
+    "docker_update_failed": {
+      "message": "Aktualisierung des Docker-Containers {name} fehlgeschlagen."
+    },
+    "compose_update_failed": {
+      "message": "Aktualisierung des Compose-Stacks {name} fehlgeschlagen."
     }
   },
   "device": {
@@ -560,6 +566,14 @@
       },
       "vm_power": {
         "name": "Ein/Aus"
+      }
+    },
+    "update": {
+      "docker_update": {
+        "name": "Update"
+      },
+      "compose_update": {
+        "name": "Update"
       }
     }
   },

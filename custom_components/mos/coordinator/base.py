@@ -675,6 +675,48 @@ class MOSDataUpdateCoordinator(DataUpdateCoordinator):
         # leaves it alone.
         self._optimistically_patch_item("compose_stacks", name, {"running": False, "running_containers": 0})
 
+    async def async_update_docker_container(self, name: str) -> None:
+        """
+        Upgrade a Docker container to its latest image, then optimistically clear its update flag.
+
+        Raises:
+            HomeAssistantError: If the token lacks write access to "docker".
+            MOSApiClientAuthenticationError: If the token is rejected.
+            MOSApiClientCommunicationError: If communication fails.
+            MOSApiClientError: For other API errors.
+
+        """
+        self._check_write_access("docker")
+        client = self.config_entry.runtime_data.client
+        await client.async_update_docker_container(name)
+        # The upgrade recreates the container from its template with the latest
+        # image, so the installed tag becomes what the remote tag was. Patching
+        # both keeps the update entity honest until the next poll confirms it.
+        container = next(
+            (item for item in (self.data.get("docker_containers") or []) if item.get("name") == name),
+            None,
+        )
+        patch: dict[str, object] = {"update_available": False}
+        if (remote := container.get("remote") if container else None) is not None:
+            patch["local"] = remote
+        self._optimistically_patch_item("docker_containers", name, patch)
+
+    async def async_update_compose_stack(self, name: str) -> None:
+        """
+        Upgrade a Compose stack to its latest images, then optimistically clear its update flag.
+
+        Raises:
+            HomeAssistantError: If the token lacks write access to "docker".
+            MOSApiClientAuthenticationError: If the token is rejected.
+            MOSApiClientCommunicationError: If communication fails.
+            MOSApiClientError: For other API errors.
+
+        """
+        self._check_write_access("docker")
+        client = self.config_entry.runtime_data.client
+        await client.async_update_compose_stack(name)
+        self._optimistically_patch_item("compose_stacks", name, {"update_available": False})
+
     async def async_start_vm_machine(self, name: str) -> None:
         """
         Start a VM, then refresh so its new state is reflected immediately.

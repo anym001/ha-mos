@@ -771,6 +771,43 @@ unmerged.
 
 ---
 
+### Update Entities Drive MOS's Own Upgrade Endpoints
+
+**Date:** 2026-12-08
+
+**Context:** The integration already exposed `update_available` as a binary sensor for Docker containers and Compose
+stacks, but Home Assistant's Updates page only lists `update` platform entities, and only those can carry an install
+button. Users asked for the same "update right from Home Assistant" experience the ha-unraid integration provides.
+
+**Decision:** Add an `update` platform with one entity per Docker container and per Compose stack, following the
+existing dynamic-entity pattern. The install button calls MOS's own upgrade endpoints — `POST /docker/mos/upgrade`
+for a container, `POST /docker/mos/compose/stacks/{name}/upgrade` for a stack — not the raw Docker Engine proxy the
+power switches use, because Docker has no single "upgrade container" operation; MOS pulls the latest image and
+recreates the container itself. Both calls go through the coordinator's `_check_write_access("docker")` gate and
+optimistically clear the update flag on success.
+
+**Rationale:**
+
+- The endpoints are the same ones the MOS web UI's "update" button drives, so behaviour matches what the server
+  itself would do, including its `--remove-orphans` and dangling-image pruning on compose upgrades.
+- Home Assistant derives an update entity's state by comparing `installed_version` against `latest_version` — there
+  is no `update_available` property to set. MOS's boolean flag is therefore mapped onto the version pair the way
+  ha-unraid maps its own: while an update is pending, `latest_version` reads "Update available" (a string no version
+  comparison can match, so the entity reports on); when no update is pending it mirrors `installed_version` (so the
+  entity reports off); when the flag is absent the entity reports unknown. The real `local`/`remote` image tags stay
+  on the version sensors, which can compare them properly.
+- A stack has several images and MOS reports no single version pair for it, so its `installed_version` reads
+  "unknown" — the state derivation needs a string to compare, and "unknown" is the honest value for a stack.
+- Reusing `CONF_ENABLE_DOCKER`/`CONF_ENABLE_COMPOSE` keeps the new entities under the existing category switches
+  instead of adding a fourth option.
+
+**Consequences:**
+
+- Update entities appear for every container and stack, whether or not an update is pending; Home Assistant only
+  lists them in the Updates page while `update_available` is true.
+- The upgrade call can take a while on a slow link; it uses the same `CONTAINER_ACTION_TIMEOUT` as start/stop.
+- A readonly token blocks the install button with the same `insufficient_write_permission` error as the switches.
+
 ## Future Considerations
 
 ### State Restoration

@@ -907,6 +907,55 @@ class MOSApiClient:
             timeout=CONTAINER_ACTION_TIMEOUT,
         )
 
+    async def async_update_docker_container(self, name: str) -> dict[str, Any]:
+        """
+        Upgrade a single Docker container to its latest image.
+
+        Calls ``POST /docker/mos/upgrade`` with ``{"name": name}``. MOS pulls
+        the latest image and recreates the container from its template. The
+        name goes in the JSON body rather than the path, matching the
+        endpoint's contract (a null name would upgrade every container, which
+        this method deliberately never does).
+
+        Returns:
+            The parsed ``OperationResult`` payload.
+
+        Raises:
+            MOSApiClientAuthenticationError: If the token is rejected.
+            MOSApiClientCommunicationError: If communication fails.
+            MOSApiClientError: For other API errors.
+
+        """
+        return await self._post(
+            "docker/mos/upgrade",
+            base_url=self._root_base_url,
+            timeout=CONTAINER_ACTION_TIMEOUT,
+            data={"name": name},
+        )
+
+    async def async_update_compose_stack(self, name: str) -> dict[str, Any]:
+        """
+        Upgrade a Compose stack to its latest images.
+
+        Calls ``POST /docker/mos/compose/stacks/{name}/upgrade``. MOS pulls
+        the latest images and redeploys the stack (``docker compose up -d``
+        with ``--remove-orphans``, pruning dangling images).
+
+        Returns:
+            The parsed ``OperationResult`` payload.
+
+        Raises:
+            MOSApiClientAuthenticationError: If the token is rejected.
+            MOSApiClientCommunicationError: If communication fails.
+            MOSApiClientError: For other API errors.
+
+        """
+        return await self._post(
+            f"docker/mos/compose/stacks/{_quote_segment(name)}/upgrade",
+            base_url=self._root_base_url,
+            timeout=CONTAINER_ACTION_TIMEOUT,
+        )
+
     async def async_get_vm_machines(self) -> list[dict[str, Any]]:
         """
         Get VM status and resource usage from ``/vm/machines/usage``.
@@ -1116,6 +1165,7 @@ class MOSApiClient:
         *,
         base_url: str | None = None,
         timeout: int = DEFAULT_TIMEOUT,
+        data: dict | None = None,
     ) -> Any:
         """
         Perform an authenticated POST on a MOS API resource (a write action).
@@ -1126,12 +1176,15 @@ class MOSApiClient:
             timeout: Request timeout in seconds. Defaults to ``DEFAULT_TIMEOUT``;
                 pass a longer value for actions proxied to something with its own
                 grace period (e.g. Docker's stop/start).
+            data: Optional JSON body to send. Most MOS write endpoints take no
+                body; the ones that do (e.g. ``/docker/mos/upgrade``) name their
+                target in it rather than in the path.
 
         Returns:
             The parsed JSON response.
 
         """
-        return await self._api_wrapper(method="post", resource=resource, base_url=base_url, timeout=timeout)
+        return await self._api_wrapper(method="post", resource=resource, base_url=base_url, timeout=timeout, data=data)
 
     async def _api_wrapper(
         self,
