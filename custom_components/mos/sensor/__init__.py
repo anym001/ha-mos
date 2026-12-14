@@ -1,7 +1,5 @@
 """Sensor platform for mos."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from custom_components.mos.const import (

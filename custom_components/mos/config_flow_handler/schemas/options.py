@@ -5,8 +5,6 @@ Schemas for the options flow that allows users to modify settings
 after initial configuration.
 """
 
-from __future__ import annotations
-
 from collections.abc import Mapping
 from typing import Any
 

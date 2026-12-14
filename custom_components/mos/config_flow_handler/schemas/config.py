@@ -7,8 +7,6 @@ Schemas for the main configuration flow steps:
 - Reauthentication
 """
 
-from __future__ import annotations
-
 from collections.abc import Mapping
 from typing import Any
 

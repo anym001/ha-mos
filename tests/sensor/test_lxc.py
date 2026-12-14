@@ -1,7 +1,5 @@
 """Tests for the dynamic per-container LXC sensors (sourced from /lxc/containers/usage)."""
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from unittest.mock import AsyncMock
 

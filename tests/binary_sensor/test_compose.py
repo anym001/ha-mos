@@ -1,7 +1,5 @@
 """Tests for the dynamic per-stack Compose binary sensors (sourced from /docker/mos/compose/stacks)."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from custom_components.mos.const import DOMAIN

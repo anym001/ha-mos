@@ -6,8 +6,6 @@ VM's running-state indicator (see binary_sensor/vm.py, which deliberately
 does not duplicate this).
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Any
 
 from custom_components.mos.api import MOSApiClientError

@@ -10,8 +10,6 @@ The same description is what the server's own entities publish as their
 ``DeviceInfo``, so it is built here once and used from both places.
 """
 
-from __future__ import annotations
-
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any
 

@@ -20,8 +20,6 @@ which measures one container at a time: a stack's figures are then the sum over
 its running members, at one request per service per poll.
 """
 
-from __future__ import annotations
-
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any

@@ -7,8 +7,6 @@ main server device via ``via_device_id``), mirroring the LXC/Docker container
 pattern (see sensor/lxc.py).
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any

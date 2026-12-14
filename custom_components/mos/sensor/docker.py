@@ -27,8 +27,6 @@ one (e.g. ``1.20.2``), but fall back to a full image digest (``sha256:...``)
 when it doesn't - both are valid string states, just not always human-scale.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any

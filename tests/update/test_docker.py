@@ -1,7 +1,5 @@
 """Tests for the dynamic per-container Docker update entity (MOS ``/docker/mos/upgrade``)."""
 
-from __future__ import annotations
-
 from unittest.mock import AsyncMock
 
 import pytest

@@ -11,8 +11,6 @@ pool maintenance operations, LXC/Docker container state, and the UPS's live
 readings) is a regular sensor.
 """
 
-from __future__ import annotations
-
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.const import EntityCategory

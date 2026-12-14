@@ -1,7 +1,5 @@
 """Tests for MOSApiClient's URL construction and error mapping."""
 
-from __future__ import annotations
-
 import asyncio
 from itertools import pairwise
 from unittest.mock import AsyncMock, patch

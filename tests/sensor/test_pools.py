@@ -1,7 +1,5 @@
 """Tests for the dynamic per-pool sensors (sourced from /pools)."""
 
-from __future__ import annotations
-
 from unittest.mock import AsyncMock
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry

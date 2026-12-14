@@ -33,8 +33,6 @@ is what the ``entity_picture`` proxy in ``icon_proxy.py`` turns into something a
 browser outside the local network can load.
 """
 
-from __future__ import annotations
-
 import time
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote

@@ -7,8 +7,6 @@ to the main server device via ``via_device_id``), same as LXC/Docker/VM items
 (e.g. ``sensor.mos_server_disk_vda_power_status``).
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any

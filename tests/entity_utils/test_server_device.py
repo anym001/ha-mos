@@ -1,7 +1,5 @@
 """Tests that an existing installation keeps its devices across the via-link change."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 

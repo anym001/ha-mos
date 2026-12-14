@@ -11,8 +11,6 @@ Home Assistant derives an update entity's state by comparing
 is documented in docs/development/DECISIONS.md (search for "update entities").
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Any, Final
 
 from custom_components.mos.api import MOSApiClientError

@@ -9,8 +9,6 @@ The running state comes from the stack list's own ``running`` flag, so this
 switch needs no second resource to know where it stands.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Any
 
 from custom_components.mos.api import MOSApiClientError

@@ -27,8 +27,6 @@ config entry id in the path is what makes it unguessable, and what it protects
 is a picture.
 """
 
-from __future__ import annotations
-
 import asyncio
 from dataclasses import dataclass
 from hashlib import sha256

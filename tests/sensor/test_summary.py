@@ -1,7 +1,5 @@
 """Tests for the server-wide guest counters (aggregated over the coordinator's own lists)."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 

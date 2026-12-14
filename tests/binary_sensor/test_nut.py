@@ -1,7 +1,5 @@
 """Tests for the UPS binary sensors (sourced from /nut/status)."""
 
-from __future__ import annotations
-
 from typing import Any
 from unittest.mock import AsyncMock
 

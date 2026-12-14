@@ -6,8 +6,6 @@ device (not dynamic; the set of services is fixed by the integration, not by
 what MOS currently reports).
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any

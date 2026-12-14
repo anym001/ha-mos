@@ -5,8 +5,6 @@ Validation functions that test whether the provided MOS connection details
 (host, API token, TLS settings) can reach the API.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Any
 
 from custom_components.mos.api import MOSApiClient

@@ -19,8 +19,6 @@ Like their Docker counterparts they read unknown for one cycle after a start or
 reload - see ``_async_add_compose_stats``.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any

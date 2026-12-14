@@ -15,8 +15,6 @@ no integration can influence it - but it does mean only the first row has to be
 filled in, and the rest can be skipped.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from custom_components.mos.const import DOMAIN, LOGGER

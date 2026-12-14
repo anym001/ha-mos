@@ -16,8 +16,6 @@ Only Docker and Compose get an update counter. MOS tracks no image or template
 version for an LXC container or a VM, so there is no flag to count.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any

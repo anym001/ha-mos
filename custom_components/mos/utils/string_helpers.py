@@ -1,7 +1,5 @@
 """String helper utilities for mos."""
 
-from __future__ import annotations
-
 import re
 
 

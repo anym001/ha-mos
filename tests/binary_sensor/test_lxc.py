@@ -4,8 +4,6 @@ Running state is not tested here - it's covered by the switch platform
 (tests/switch/test_lxc.py), which is both the control and the state indicator.
 """
 
-from __future__ import annotations
-
 from unittest.mock import AsyncMock
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry

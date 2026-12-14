@@ -6,8 +6,6 @@ status flags are currently set - plus the same deferred setup, so those live
 here rather than being duplicated (or imported across platform packages).
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Any
 
 from custom_components.mos.const import LOGGER

@@ -4,8 +4,6 @@ Regression test: the device info used to show the CPU brand as the device
 model; it must show the MOS version instead (build as sw_version).
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from unittest.mock import AsyncMock
 

@@ -1,7 +1,5 @@
 """Tests for the dynamic per-pool binary sensors (sourced from /pools)."""
 
-from __future__ import annotations
-
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.const import EntityCategory

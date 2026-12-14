@@ -5,8 +5,6 @@ version/OS and barely change), these reflect the current CPU/memory/swap
 load at poll time.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any

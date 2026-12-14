@@ -1,7 +1,5 @@
 """Tests for the Compose stack shaping helpers."""
 
-from __future__ import annotations
-
 from typing import Any
 
 from custom_components.mos.coordinator.compose import (

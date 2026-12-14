@@ -1,7 +1,5 @@
 """Tests for the hardware sensor readings (sourced from /sensors)."""
 
-from __future__ import annotations
-
 import copy
 from typing import Any
 from unittest.mock import AsyncMock

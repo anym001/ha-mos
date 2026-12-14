@@ -1,7 +1,5 @@
 """Tests for the dynamic per-stack Compose update entity (MOS ``/docker/mos/compose/stacks/{name}/upgrade``)."""
 
-from __future__ import annotations
-
 from unittest.mock import AsyncMock
 
 import pytest

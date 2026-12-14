@@ -11,8 +11,6 @@ write attempt with an insufficiently-scoped token would otherwise fail with a
 generic 401/403 from the server instead of a clear, actionable one from here.
 """
 
-from __future__ import annotations
-
 from typing import Any
 
 

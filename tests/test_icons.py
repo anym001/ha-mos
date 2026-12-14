@@ -8,8 +8,6 @@ the reading's category — an entity asking for a key the file does not define.
 Neither surfaces as an error; the icon just quietly disappears in the frontend.
 """
 
-from __future__ import annotations
-
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING

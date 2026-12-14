@@ -8,8 +8,6 @@ Running state is not duplicated here - it's covered by the VM's power switch
 (switch/vm.py), which is both a control and a state indicator.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any

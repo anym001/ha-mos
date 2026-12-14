@@ -1,7 +1,5 @@
 """Tests for container devices following the server device's area."""
 
-from __future__ import annotations
-
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
