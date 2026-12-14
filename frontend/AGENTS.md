@@ -151,16 +151,15 @@ listed and merely reports unavailable. Do not add manual refresh logic that figh
 - Commit rules are the repository's, in [`AGENTS.md`](../AGENTS.md). The scope for a change here is
   `card`; a user-facing change is `feat(card): …` or `fix(card): …` and ships with the next
   integration release.
-- A change under `src/` comes with the rebuilt `../custom_components/mos/www/mos-card.js` in the
-  same commit: run `npm run build` and stage both. The `Card` workflow fails when the committed bundle
-  is not what the source builds to.
+- Never commit `../custom_components/mos/www/mos-card.js`. It is gitignored and the release workflow
+  builds it into `mos.zip`, so a change under `src/` is a source change only.
 - The card has no version of its own; do not add one.
 
 ## Safe change workflow
 
 1. Read adjacent code before editing.
 2. Implement the smallest viable change.
-3. Run `npm run check` (or a targeted command while iterating) and stage the rebuilt bundle.
+3. Run `npm run check` (or a targeted command while iterating).
 4. Update docs/README when behavior or config changes.
 5. Summarize what changed and why.
 
@@ -179,4 +178,4 @@ listed and merely reports unavailable. Do not add manual refresh logic that figh
 - Hardcoding text instead of localization keys
 - Overriding theme behavior with fixed styles
 - Changing output filenames or card tag without explicit request
-- Committing a source change without the rebuilt bundle
+- Committing the built bundle, which the release workflow builds
