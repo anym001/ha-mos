@@ -28,6 +28,25 @@ async def test_docker_update_reflects_versions(
     assert nginx.attributes["installed_version"] == nginx.attributes["latest_version"]
 
 
+async def test_docker_update_with_identical_tags_uses_marker(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+) -> None:
+    """A floating tag such as ``latest`` on both sides still reports the pending update."""
+    coordinator = setup_integration.runtime_data.coordinator
+    for container in coordinator.data["docker_containers"]:
+        if container["name"] == "PushBits":
+            container["local"] = "latest"
+            container["remote"] = "latest"
+    coordinator.async_set_updated_data(coordinator.data)
+    await hass.async_block_till_done()
+
+    pushbits = hass.states.get("update.sirius_docker_pushbits_update")
+    assert pushbits.state == "on"
+    assert pushbits.attributes["installed_version"] == "latest"
+    assert pushbits.attributes["latest_version"] == "Update available"
+
+
 async def test_docker_update_uses_marker_when_remote_is_a_digest(
     hass: HomeAssistant,
     setup_integration: MockConfigEntry,
