@@ -15,8 +15,6 @@ sensors go unavailable along with the rest of the UPS entities, since NUT
 reports no status at all then.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any

@@ -1,7 +1,5 @@
 """Tests that every translation key referenced from code exists in translations/en.json."""
 
-from __future__ import annotations
-
 import ast
 import json
 from pathlib import Path

@@ -1,7 +1,5 @@
 """Tests for the icon proxy that serves guest artwork from Home Assistant's own origin."""
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from http import HTTPStatus
 import re

@@ -1,7 +1,5 @@
 """Tests for the token permission helpers."""
 
-from __future__ import annotations
-
 import pytest
 
 from custom_components.mos.const import MOS_PERMISSION_RESOURCES, READ_PERMISSION_RESOURCES

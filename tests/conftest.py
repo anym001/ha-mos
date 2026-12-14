@@ -1,7 +1,5 @@
 """Shared fixtures for mos tests."""
 
-from __future__ import annotations
-
 from collections import defaultdict
 from collections.abc import Callable, Generator
 from typing import Any

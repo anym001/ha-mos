@@ -9,8 +9,6 @@ healthcheck is a property of a container, so it is derived from the stack's
 member containers in the raw Docker Engine list (see coordinator/compose.py).
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any

@@ -17,8 +17,6 @@ For more information:
 https://developers.home-assistant.io/docs/config_entries_config_flow_handler
 """
 
-from __future__ import annotations
-
 from custom_components.mos.config_flow_handler.config_flow import MOSConfigFlowHandler
 from custom_components.mos.config_flow_handler.options_flow import MOSOptionsFlow
 

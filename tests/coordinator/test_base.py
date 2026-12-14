@@ -1,7 +1,5 @@
 """Tests for MOSDataUpdateCoordinator's conditional fetching and error mapping."""
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from datetime import timedelta
 import logging

@@ -5,8 +5,6 @@ Disks are a dynamic list, so entities are added/removed via
 numeric sensors, on the same per-disk device).
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any

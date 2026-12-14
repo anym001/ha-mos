@@ -13,8 +13,6 @@ of a constant marker, are documented in docs/development/DECISIONS.md (search
 for "update entities").
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Any, Final
 
 from custom_components.mos.api import MOSApiClientError

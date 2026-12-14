@@ -12,8 +12,6 @@ coordinator/base.py's ``_merge_docker_engine_state``) - ``/docker/mos/containers
 alone has no running-state field.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Any
 
 from custom_components.mos.api import MOSApiClientError

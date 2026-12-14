@@ -1,7 +1,5 @@
 """Tests for the dynamic per-VM sensors (sourced from /vm/machines/usage)."""
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from unittest.mock import AsyncMock
 

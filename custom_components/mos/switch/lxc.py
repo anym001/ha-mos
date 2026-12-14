@@ -11,8 +11,6 @@ exposes no purpose-built single-container start/stop for Docker, so that one
 drives the raw Docker Engine proxy instead.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Any
 
 from custom_components.mos.api import MOSApiClientError

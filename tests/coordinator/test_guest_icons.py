@@ -1,7 +1,5 @@
 """Tests for the server-hosted guest icons: which file a guest points at, and whether it exists."""
 
-from __future__ import annotations
-
 from typing import Any
 from unittest.mock import AsyncMock
 

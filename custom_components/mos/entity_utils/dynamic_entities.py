@@ -17,8 +17,6 @@ their binary_sensor counterparts, and switch/lxc.py to avoid duplicating the
 add/remove diffing logic.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Any
 
 from custom_components.mos.const import LOGGER

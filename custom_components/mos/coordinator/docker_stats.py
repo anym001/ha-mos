@@ -40,8 +40,6 @@ reports no figures for that poll; the rest of the poll, including that
 container's state and switch, is unaffected.
 """
 
-from __future__ import annotations
-
 import asyncio
 from collections.abc import Iterable
 from dataclasses import dataclass

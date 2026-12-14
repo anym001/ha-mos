@@ -1,7 +1,5 @@
 """Tests for the static system sensors (sourced from /osinfo)."""
 
-from __future__ import annotations
-
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.core import HomeAssistant

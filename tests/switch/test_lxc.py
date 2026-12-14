@@ -1,7 +1,5 @@
 """Tests for the dynamic per-container LXC power switch (starts/stops via /lxc/containers/{name})."""
 
-from __future__ import annotations
-
 from unittest.mock import AsyncMock
 
 import pytest

@@ -1,7 +1,5 @@
 """Tests for the registry cleanup of entities the integration no longer creates."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 

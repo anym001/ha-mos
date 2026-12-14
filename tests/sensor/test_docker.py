@@ -1,7 +1,5 @@
 """Tests for the dynamic per-container Docker sensors (sourced from /docker/mos/containers)."""
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from typing import Any
 from unittest.mock import AsyncMock

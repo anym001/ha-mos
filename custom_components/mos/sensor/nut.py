@@ -15,8 +15,6 @@ themselves unavailable rather than a value: the honest reading is "we cannot
 tell", not "zero volts". They recover on their own as soon as it answers again.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any

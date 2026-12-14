@@ -1,7 +1,5 @@
 """Tests for the live system health sensors (sourced from /system/load)."""
 
-from __future__ import annotations
-
 from typing import Any
 
 import pytest

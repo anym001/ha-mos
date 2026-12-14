@@ -1,7 +1,5 @@
 """Tests for the dynamic per-container Docker binary sensors (sourced from /docker/mos/containers)."""
 
-from __future__ import annotations
-
 from unittest.mock import AsyncMock
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry

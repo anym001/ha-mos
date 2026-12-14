@@ -1,7 +1,5 @@
 """Tests for the dynamic per-container Docker power switch (raw Docker Engine proxy)."""
 
-from __future__ import annotations
-
 from unittest.mock import AsyncMock
 
 import pytest

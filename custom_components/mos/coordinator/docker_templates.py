@@ -19,8 +19,6 @@ invalidation: editing a container leaves its name in place, so a cache keyed on
 that list would keep serving a stale port mapping indefinitely.
 """
 
-from __future__ import annotations
-
 import re
 from typing import TYPE_CHECKING, Any
 

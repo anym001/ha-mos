@@ -10,8 +10,6 @@ server name and "lxc" category keep things unique across multiple servers
 and disambiguate from a Docker container of the same name).
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any

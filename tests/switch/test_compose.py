@@ -1,7 +1,5 @@
 """Tests for the dynamic per-stack Compose power switch (MOS compose endpoints)."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 import pytest

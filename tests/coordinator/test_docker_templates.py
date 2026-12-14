@@ -1,7 +1,5 @@
 """Tests for the Docker template cache and the web interface link it resolves."""
 
-from __future__ import annotations
-
 from typing import Any
 from unittest.mock import AsyncMock
 

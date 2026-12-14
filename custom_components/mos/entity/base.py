@@ -9,8 +9,6 @@ https://developers.home-assistant.io/docs/core/entity
 https://developers.home-assistant.io/docs/core/entity/index/#common-properties
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Any
 
 from custom_components.mos.const import ATTRIBUTION, DEVICE_KIND_MODEL_NAMES, MOSDeviceKind
