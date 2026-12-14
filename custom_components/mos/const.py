@@ -112,9 +112,6 @@ DEFAULT_VERIFY_SSL = True
 DEFAULT_PORT_HTTP = 80
 DEFAULT_PORT_HTTPS = 443
 
-# Platform parallel updates - applied to all platforms
-PARALLEL_UPDATES = 1
-
 # Polling (seconds)
 DEFAULT_SCAN_INTERVAL = 30
 MIN_SCAN_INTERVAL = 30

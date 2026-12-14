@@ -21,7 +21,6 @@ from custom_components.mos.const import (
     DEFAULT_ENABLE_POOLS,
     DEFAULT_ENABLE_SERVICES,
     DEFAULT_ENABLE_VM,
-    PARALLEL_UPDATES as PARALLEL_UPDATES,
 )
 from custom_components.mos.entity_utils import async_setup_dynamic_entities, async_setup_ups_entities
 
@@ -38,6 +37,8 @@ if TYPE_CHECKING:
     from custom_components.mos.data import MOSConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
