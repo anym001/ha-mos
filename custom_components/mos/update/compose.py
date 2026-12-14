@@ -74,9 +74,7 @@ class MOSComposeStackUpdateEntity(UpdateEntity, MOSEntity):
             container_device=(f"compose_{name}", f"Compose {name}"),
             device_kind=MOSDeviceKind.COMPOSE,
         )
-        # The Updates page shows the title, not the entity name - the bare
-        # stack name reads like the app entries around it (see ha-unraid,
-        # which does the same).
+        # The Updates page lists the title, not the entity name.
         self._attr_title = name
 
     @property

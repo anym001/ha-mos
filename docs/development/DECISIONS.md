@@ -793,7 +793,8 @@ optimistically clear the update flag on success.
 - Home Assistant derives an update entity's state by comparing `installed_version` against `latest_version` — there
   is no `update_available` property to set. MOS's boolean flag is therefore mapped onto the version pair the way
   ha-unraid maps its own: while an update is pending, `latest_version` reads the real `remote` image tag when MOS
-  reports one (a tag, not a `sha256:` digest), falling back to the "Update available" marker; when no update is
+  reports one that differs from `local` (a tag, not a `sha256:` digest), falling back to the "Update available"
+  marker; when no update is
   pending it mirrors `installed_version` (so the entity reports off); when the flag is absent the entity reports
   unknown. The real `local`/`remote` image tags stay on the version sensors, which can compare them properly.
 - A stack has several images and MOS reports no single version pair for it, so its `installed_version` reads
@@ -809,12 +810,12 @@ optimistically clear the update flag on success.
   stack can take minutes — so it uses its own `CONTAINER_UPGRADE_TIMEOUT` (300 s) instead of the 30 s
   `CONTAINER_ACTION_TIMEOUT` used by start/stop.
 - MOS redeploys a stack with `docker compose up -d`, which starts it even when it was stopped before the upgrade;
-  the coordinator stops the stack again afterwards when it was stopped before, so an update never changes whether a
-  stack runs.
-- A constant "Update available" marker has a known limitation: a stack whose update was skipped (MOS's
-  `skipped_version` becomes "Update available") reports the same marker when a newer image appears, so the entity
-  can go quiet instead of reporting on. Containers with a real remote tag are unaffected; the limitation is
-  accepted because MOS reports no version pair for stacks.
+  the coordinator stops the stack again afterwards when MOS reported it as stopped, so an update never changes
+  whether a stack runs. If that second stop fails, the upgrade still counts as done and the stack is left running.
+- A constant "Update available" marker has a known limitation: once an update is skipped, Home Assistant's
+  `skipped_version` reads "Update available", and a newer image reports the same marker, so the entity can go quiet
+  instead of reporting on. It affects every stack and every container without a distinct remote tag; it is accepted
+  because MOS reports no version pair for them.
 - A readonly token blocks the install button with the same `insufficient_write_permission` error as the switches.
 
 ## Future Considerations

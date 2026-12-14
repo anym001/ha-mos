@@ -81,9 +81,7 @@ class MOSDockerContainerUpdateEntity(UpdateEntity, MOSEntity):
             container_device=(f"docker_{name}", f"Docker {name}"),
             device_kind=MOSDeviceKind.DOCKER,
         )
-        # The Updates page shows the title, not the entity name - the bare
-        # container name reads like the app entries around it (see ha-unraid,
-        # which does the same).
+        # The Updates page lists the title, not the entity name.
         self._attr_title = name
 
     @property
