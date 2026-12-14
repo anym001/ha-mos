@@ -372,7 +372,7 @@ suite reverses them for exactly that case.
 ## Continuous Integration
 
 The `Card` workflow (`.github/workflows/card.yml`) runs on every pull request and every push to
-`main`: `npm ci`, `npm run check`, then the bundle comparison above. It always runs,
+`main`: `npm ci`, then `npm run check`. It always runs,
 rather than only on changes under `frontend/`, so it can be a required check without blocking pull
 requests that never start it.
 
