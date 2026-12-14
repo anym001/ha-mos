@@ -9,7 +9,6 @@ from custom_components.mos.const import (
     CONF_ENABLE_DOCKER,
     DEFAULT_ENABLE_COMPOSE,
     DEFAULT_ENABLE_DOCKER,
-    PARALLEL_UPDATES as PARALLEL_UPDATES,
 )
 from custom_components.mos.entity_utils import async_setup_dynamic_entities
 
@@ -20,6 +19,8 @@ if TYPE_CHECKING:
     from custom_components.mos.data import MOSConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+PARALLEL_UPDATES = 1
 
 
 async def async_setup_entry(
