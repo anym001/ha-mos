@@ -579,6 +579,25 @@ export function findUpdateEntity(
 }
 
 /**
+ * The `update` entity whose dialog installs this device's pending update, if it has one.
+ *
+ * Only the kinds with an update-available sensor get one, and each of those
+ * devices carries exactly one, so matching the domain is enough — as for the
+ * power switch. An installation from before the integration added the update
+ * platform has none, and the badge then stays a plain marker.
+ */
+export function findInstallEntity(
+  entities: readonly EntityRegistryEntry[],
+  kind: MosDeviceKind,
+): EntityRegistryEntry | undefined {
+  if (!KIND_INFO[kind].updateTranslationKey) {
+    return undefined;
+  }
+
+  return entities.find((entity) => entity.entity_id.startsWith('update.'));
+}
+
+/**
  * Name patterns deciding which rows a card lists.
  *
  * Matched against the name the row is *displayed* under, which is the name the

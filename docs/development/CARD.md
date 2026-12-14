@@ -132,7 +132,13 @@ purpose — and picks up the rest from the other entities on the same device.
   alone rather than to nothing.
 
 - **Badges** — a fault badge and an update badge, both drawn on the icon. The update badge reads
-  the kind's `update_available` binary sensor; only Docker containers and Compose stacks have one. The fault badge is
+  the kind's `update_available` binary sensor; only Docker containers and Compose stacks have one.
+  Where the device also has an `update` entity (`findInstallEntity()`, matched on the domain as the
+  power switch is) and it is available, the badge is a button that opens that entity's more-info
+  dialog, which shows the versions and installs the update. It stops the row's own pointer and key
+  events, so pressing it neither starts the hold timer nor runs the row's tap action, and an
+  invisible margin around it makes it a usable touch target without drawing it any larger. Without
+  an `update` entity — an integration from before it had one — the badge stays a marker. The fault badge is
   not looked up by name at all: `findProblemCandidates()` returns every binary sensor on the
   device and the caller keeps those whose state carries Home Assistant's `problem` device class.
   Which of an integration's binary sensors mean "something is wrong" is not this card's judgement

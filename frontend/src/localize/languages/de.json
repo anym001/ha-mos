@@ -10,6 +10,7 @@
     "power_pending": "Warte auf den Server …",
     "confirm_stop": "{name} wirklich stoppen?",
     "update_available": "Update verfügbar",
+    "open_update": "Update verfügbar – zum Installieren öffnen",
     "problem": "Problem gemeldet",
     "show_more": "{count} weitere anzeigen"
   },

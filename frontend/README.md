@@ -14,7 +14,7 @@ server as rows and follows them as they come and go.
   containers, virtual machines, disks, storage pools and the UPS.
 - **Every row** carries the icon, the name, the state, a link to the device's own web interface and
   a start/stop button for the guests that can be controlled. A fault or a waiting update adds a
-  badge on the icon.
+  badge on the icon; tapping the update badge opens the update's dialog, where it can be installed.
 - **Load at a glance.** The server's CPU and memory as rings with an optional one-hour history,
   each group heading counts what is running, and each measurement carries a small ring or icon.
 - **Colour follows state.** A running guest gets a coloured ring and a coloured state, a stopped

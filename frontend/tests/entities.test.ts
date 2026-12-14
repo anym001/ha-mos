@@ -13,6 +13,7 @@ import {
   declaredIcon,
   deviceDisplayName,
   findActivities,
+  findInstallEntity,
   findMetricEntity,
   findPowerEntity,
   findProblemCandidates,
@@ -102,6 +103,25 @@ describe('findUpdateEntity', () => {
 
   it.each(['lxc_container', 'virtual_machine', 'disk'] as const)('returns nothing for %s', (kind) => {
     expect(findUpdateEntity(DOCKER_ENTITIES, kind)).toBeUndefined();
+  });
+});
+
+describe('findInstallEntity', () => {
+  it('finds the update entity beside the update sensor', () => {
+    expect(findInstallEntity(DOCKER_ENTITIES, 'docker_container')?.entity_id).toBe(
+      'update.pluto_docker_pushbits_update',
+    );
+    expect(findInstallEntity(COMPOSE_ENTITIES, 'compose_stack')?.entity_id).toBe('update.pluto_compose_media_update');
+  });
+
+  it('does not take the update sensor for it', () => {
+    const sensorOnly = DOCKER_ENTITIES.filter((e) => !e.entity_id.startsWith('update.'));
+
+    expect(findInstallEntity(sensorOnly, 'docker_container')).toBeUndefined();
+  });
+
+  it.each(['lxc_container', 'virtual_machine', 'disk'] as const)('returns nothing for %s', (kind) => {
+    expect(findInstallEntity(DOCKER_ENTITIES, kind)).toBeUndefined();
   });
 });
 

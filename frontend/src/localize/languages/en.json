@@ -10,6 +10,7 @@
     "power_pending": "Waiting for the server…",
     "confirm_stop": "Stop {name}?",
     "update_available": "Update available",
+    "open_update": "Update available – open to install",
     "problem": "Problem reported",
     "show_more": "Show {count} more"
   },

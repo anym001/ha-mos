@@ -7,6 +7,7 @@ import {
   hasAction,
   ActionConfig,
   ActionHandlerEvent,
+  fireEvent,
   handleAction,
   LovelaceCardEditor,
 } from 'custom-card-helpers';
@@ -36,6 +37,7 @@ import {
   findProblemCandidates,
   findServerDevices,
   findStateEntity,
+  findInstallEntity,
   findUpdateEntity,
   isUnavailableState,
   metricsForMode,
@@ -108,6 +110,8 @@ interface DeviceRow {
   stateEntity?: EntityRegistryEntry;
   powerEntity?: EntityRegistryEntry;
   updateEntity?: EntityRegistryEntry;
+  /** The `update` entity whose dialog installs the pending update; absent before the integration had one. */
+  installEntity?: EntityRegistryEntry;
   /** The measurements to show beside the state, in the order they are shown. */
   metrics: RowMetric[];
   /** Binary sensors that could carry a fault; which do is read off the state. */
@@ -393,6 +397,12 @@ export class MosCard extends LitElement {
           if (updateEntity) {
             ids.push(updateEntity.entity_id);
           }
+
+          const installEntity = findInstallEntity(deviceEntities, kind);
+
+          if (installEntity) {
+            ids.push(installEntity.entity_id);
+          }
         }
         if (this.config.show_problem) {
           for (const candidate of findProblemCandidates(deviceEntities)) {
@@ -569,6 +579,7 @@ export class MosCard extends LitElement {
               stateEntity: findStateEntity(deviceEntities, kind),
               powerEntity: findPowerEntity(deviceEntities, kind),
               updateEntity: findUpdateEntity(deviceEntities, kind),
+              installEntity: findInstallEntity(deviceEntities, kind),
               metrics: this.rowMetrics(deviceEntities, kind),
               problemCandidates: this.config.show_problem ? findProblemCandidates(deviceEntities) : [],
               activities: findActivities(deviceEntities, kind),
@@ -890,13 +901,45 @@ export class MosCard extends LitElement {
       return nothing;
     }
 
-    const label = localize('common.update_available');
+    const installId = row.installEntity?.entity_id;
+
+    if (!installId || isUnavailableState(this.hass.states[installId]?.state)) {
+      const label = localize('common.update_available');
+
+      return html`
+        <div class="update-badge" role="img" aria-label=${label} title=${label}>
+          <ha-icon icon="mdi:arrow-up"></ha-icon>
+        </div>
+      `;
+    }
+
+    const label = localize('common.open_update');
+
+    // The badge sits inside the row's own action target, so every event that
+    // target listens to stops here: a press would otherwise also start the
+    // row's hold timer, and a tap would run the row's tap action as well.
+    const stop = (ev: Event): void => ev.stopPropagation();
 
     return html`
-      <div class="update-badge" role="img" aria-label=${label} title=${label}>
+      <button
+        class="update-badge actionable"
+        aria-label=${label}
+        title=${label}
+        @mousedown=${stop}
+        @touchstart=${stop}
+        @touchend=${stop}
+        @keydown=${stop}
+        @click=${(ev: Event) => this.openUpdate(ev, installId)}
+      >
         <ha-icon icon="mdi:arrow-up"></ha-icon>
-      </div>
+      </button>
     `;
+  }
+
+  /** Open the update entity's own dialog, which shows the versions and installs. */
+  private openUpdate(ev: Event, entityId: string): void {
+    ev.stopPropagation();
+    fireEvent(this, 'hass-more-info', { entityId });
   }
 
   /**
@@ -1477,6 +1520,25 @@ export class MosCard extends LitElement {
         .update-badge {
           bottom: -3px;
           background: var(--warning-color, #ffa726);
+        }
+
+        .update-badge.actionable {
+          padding: 0;
+          margin: 0;
+          font: inherit;
+          cursor: pointer;
+        }
+
+        /* A touch target well beyond the drawn dot, without growing the dot. */
+        .update-badge.actionable::before {
+          content: '';
+          position: absolute;
+          inset: -8px;
+        }
+
+        .update-badge.actionable:focus-visible {
+          outline: 2px solid var(--primary-color);
+          outline-offset: 1px;
         }
 
         /* Opposite corner from the update badge, so a container that is both
