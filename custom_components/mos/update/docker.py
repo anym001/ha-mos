@@ -98,7 +98,7 @@ class MOSDockerContainerUpdateEntity(UpdateEntity, MOSEntity):
 
     @property
     def latest_version(self) -> str | None:
-        """Return the pending version: the real remote tag when MOS has one, else the marker."""
+        """Return the pending version: the remote tag when it is real and differs from the local one, else the marker."""
         if not self.coordinator.last_update_success:
             return None
         container = _find_container(self.coordinator, self._container_name)
@@ -107,7 +107,7 @@ class MOSDockerContainerUpdateEntity(UpdateEntity, MOSEntity):
         update_available = container.get("update_available")
         if update_available is True:
             remote = container.get("remote")
-            if _is_real_tag(remote):
+            if _is_real_tag(remote) and remote != container.get("local"):
                 return remote
             return _VERSION_UPDATE_AVAILABLE
         if update_available is False:
