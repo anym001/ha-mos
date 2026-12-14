@@ -723,15 +723,21 @@ class MOSDataUpdateCoordinator(DataUpdateCoordinator):
             (item for item in (self.data.get("compose_stacks") or []) if item.get("name") == name),
             None,
         )
-        was_running = bool(stack.get("running")) if stack else True
+        was_stopped = stack is not None and stack.get("running") is False
         await client.async_update_compose_stack(name)
-        if not was_running:
-            await client.async_stop_compose_stack(name)
-            self._optimistically_patch_item(
-                "compose_stacks", name, {"update_available": False, "running": False, "running_containers": 0}
-            )
-        else:
-            self._optimistically_patch_item("compose_stacks", name, {"update_available": False})
+        if was_stopped:
+            try:
+                await client.async_stop_compose_stack(name)
+            except MOSApiClientError as exception:
+                # The upgrade itself succeeded, so it must not be reported as a
+                # failed update; the next poll shows the stack running.
+                LOGGER.warning("Upgraded Compose stack %s but could not stop it again: %s", name, exception)
+            else:
+                self._optimistically_patch_item(
+                    "compose_stacks", name, {"update_available": False, "running": False, "running_containers": 0}
+                )
+                return
+        self._optimistically_patch_item("compose_stacks", name, {"update_available": False})
 
     async def async_start_vm_machine(self, name: str) -> None:
         """

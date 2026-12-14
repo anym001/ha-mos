@@ -84,6 +84,54 @@ async def test_install_stops_stack_again_when_it_was_stopped(
     mock_client.async_stop_compose_stack.assert_called_once_with("orphan")
 
 
+async def test_install_succeeds_when_stopping_again_fails(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    mock_client: AsyncMock,
+) -> None:
+    """A failed re-stop after a successful upgrade does not report the update as failed."""
+    coordinator = setup_integration.runtime_data.coordinator
+    for stack in coordinator.data["compose_stacks"]:
+        if stack["name"] == "orphan":
+            stack["update_available"] = True
+    coordinator.async_set_updated_data(coordinator.data)
+    mock_client.async_stop_compose_stack.side_effect = MOSApiClientCommunicationError("timeout")
+
+    await hass.services.async_call(
+        "update",
+        "install",
+        {"entity_id": "update.sirius_compose_orphan_update"},
+        blocking=True,
+    )
+
+    mock_client.async_update_compose_stack.assert_called_once_with("orphan")
+    assert hass.states.get("update.sirius_compose_orphan_update").state == "off"
+
+
+async def test_install_leaves_stack_with_unknown_state_running(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    mock_client: AsyncMock,
+) -> None:
+    """A stack whose running state MOS did not report is not stopped after the upgrade."""
+    coordinator = setup_integration.runtime_data.coordinator
+    for stack in coordinator.data["compose_stacks"]:
+        if stack["name"] == "orphan":
+            stack["update_available"] = True
+            stack.pop("running", None)
+    coordinator.async_set_updated_data(coordinator.data)
+
+    await hass.services.async_call(
+        "update",
+        "install",
+        {"entity_id": "update.sirius_compose_orphan_update"},
+        blocking=True,
+    )
+
+    mock_client.async_update_compose_stack.assert_called_once_with("orphan")
+    mock_client.async_stop_compose_stack.assert_not_called()
+
+
 async def test_install_failure_raises_home_assistant_error(
     hass: HomeAssistant,
     setup_integration: MockConfigEntry,
