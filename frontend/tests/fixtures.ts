@@ -112,6 +112,12 @@ export const DOCKER_ENTITIES: EntityRegistryEntry[] = [
     entity_category: 'diagnostic',
   }),
   entity({
+    entity_id: 'update.pluto_docker_pushbits_update',
+    device_id: 'dev-docker',
+    translation_key: 'docker_update',
+    unique_id: `${ENTRY}_docker_pushbits_update`,
+  }),
+  entity({
     entity_id: 'binary_sensor.pluto_docker_pushbits_health',
     device_id: 'dev-docker',
     translation_key: 'docker_healthy',
@@ -172,6 +178,12 @@ export const COMPOSE_ENTITIES: EntityRegistryEntry[] = [
     translation_key: 'compose_update_available',
     unique_id: `${ENTRY}_compose_media_update_available`,
     entity_category: 'diagnostic',
+  }),
+  entity({
+    entity_id: 'update.pluto_compose_media_update',
+    device_id: 'dev-compose',
+    translation_key: 'compose_update',
+    unique_id: `${ENTRY}_compose_media_update`,
   }),
   entity({
     entity_id: 'binary_sensor.pluto_compose_media_health',
