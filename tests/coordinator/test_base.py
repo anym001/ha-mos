@@ -121,6 +121,7 @@ async def test_fetches_all_resources_by_default(
                 },
                 "ports": mock_docker_engine_containers[0]["Ports"],
                 "network_mode": "bridge",
+                "group_id": "1787846094450",
                 "group": "orphan",
                 "group_index": 2,
                 "group_icon_source": None,

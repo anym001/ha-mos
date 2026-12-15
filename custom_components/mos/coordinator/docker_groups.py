@@ -16,6 +16,7 @@ from typing import Any
 
 # Group fields lifted onto a member container, under the names the entities use.
 _GROUP_FIELDS = {
+    "id": "group_id",
     "name": "group",
     "index": "group_index",
     "icon": "group_icon_source",
