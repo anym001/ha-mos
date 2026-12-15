@@ -1706,9 +1706,11 @@ class MOSDataUpdateCoordinator(DataUpdateCoordinator):
         """
         Stamp each Docker container with the picture of its group, if the group has one.
 
-        The copy MOS keeps under its web root wins over the URL the group names,
-        for the same reason as a container's own icon. Each group's picture is
-        probed once and cached, so the steady state costs no requests.
+        Only the copy MOS keeps under its web root is used, never the URL the
+        group names: MOS downloads and validates that copy whenever the URL is
+        set, and the URL itself could point the icon proxy anywhere on the
+        network. Each group's picture is probed once and cached, so the steady
+        state costs no requests.
 
         Returns:
             The containers, each with ``group_picture_url`` added (possibly ``None``).
@@ -1719,7 +1721,7 @@ class MOSDataUpdateCoordinator(DataUpdateCoordinator):
             source = container.get("group_icon_source")
             picture = None
             if is_picture_source(source):
-                picture = await self._guest_icon_cache.async_group_icon_url(container.get("group")) or source
+                picture = await self._guest_icon_cache.async_group_icon_url(container.get("group"))
             decorated.append({**container, "group_picture_url": picture})
         return decorated
 

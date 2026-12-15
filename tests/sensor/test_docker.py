@@ -264,6 +264,25 @@ async def test_a_group_picture_is_served_through_home_assistant(
     assert "group_icon" not in state.attributes
 
 
+async def test_a_group_picture_url_is_never_proxied_itself(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    setup_integration: MockConfigEntry,
+    mock_docker_groups: list[dict],
+) -> None:
+    """Without MOS's own copy there is no picture: the URL could point the proxy anywhere on the network."""
+    mock_client.async_get_docker_groups.return_value = [
+        {**group, "icon": "http://192.168.1.1/admin/status.png"} for group in mock_docker_groups
+    ]
+    await hass.config_entries.async_reload(setup_integration.entry_id)
+    await hass.async_block_till_done()
+
+    state = hass.states.get("sensor.sirius_docker_pushbits_state")
+    assert state is not None
+    assert "group_picture" not in state.attributes
+    assert "group_icon" not in state.attributes
+
+
 async def test_stats_come_from_the_container_list_when_mos_reports_them(
     hass: HomeAssistant,
     setup_integration: MockConfigEntry,
