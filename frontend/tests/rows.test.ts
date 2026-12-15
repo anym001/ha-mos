@@ -119,9 +119,9 @@ describe('compareRows', () => {
 });
 
 describe('splitByMosGroup', () => {
-  const groups: Record<string, { name?: string; index?: number; icon?: string; picture?: string }> = {
-    jellyfin: { name: 'media', index: 1, icon: 'mdi:play' },
-    sonarr: { name: 'media', index: 1, icon: 'mdi:play' },
+  const groups: Record<string, { id?: string; name?: string; index?: number; icon?: string; picture?: string }> = {
+    jellyfin: { id: '1', name: 'media', index: 1, icon: 'mdi:play' },
+    sonarr: { id: '1', name: 'media', index: 1, icon: 'mdi:play' },
     postgres: { name: 'databases', index: 2, picture: '/api/mos/icon/entry/token' },
     pushbits: {},
   };
@@ -147,6 +147,7 @@ describe('splitByMosGroup', () => {
 
     expect(databases.picture).toBe('/api/mos/icon/entry/token');
     expect(media.icon).toBe('mdi:play');
+    expect(media.id).toBe('1');
   });
 
   it('orders groups without an index after those with one, by name', () => {
