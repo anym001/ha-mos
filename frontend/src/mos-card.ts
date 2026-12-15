@@ -160,6 +160,7 @@ interface RowGroup {
 
 /** Rows of one MOS container group; `name` is absent for the rows in none. */
 interface RowSubgroup {
+  id?: string;
   name?: string;
   icon?: string;
   picture?: string;
@@ -700,7 +701,8 @@ export class MosCard extends LitElement {
     }
 
     return splits.map((split) => {
-      const subgroupKey = `${key}:${split.name ?? ''}`;
+      // The id, so a group renamed in MOS keeps the fold the reader gave it.
+      const subgroupKey = `${key}:${split.id ?? split.name ?? ''}`;
 
       return {
         ...split,
@@ -716,6 +718,7 @@ export class MosCard extends LitElement {
     const text = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined);
 
     return {
+      id: text(attributes?.group_id),
       name: text(attributes?.group),
       index: typeof attributes?.group_index === 'number' ? attributes.group_index : undefined,
       icon: text(attributes?.group_icon),
