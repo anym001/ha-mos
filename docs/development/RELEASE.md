@@ -60,6 +60,15 @@ This project is pre-1.0.0. Version bumps follow these rules:
 
 Once the project reaches `1.0.0`, standard SemVer applies (`feat` → minor, `fix` → patch, breaking → major).
 
+### Forcing a Version
+
+To release a different version than these rules give — a minor release for a batch of features before
+`1.0.0`, say — add a `Release-As: X.Y.Z` trailer to a commit on `main`. release-please cuts that version
+next and then returns to the rules above.
+
+Put the trailer on a commit that changes a file. This repository allows only "Rebase and merge", and a
+rebase drops an empty commit: GitHub marks the pull request merged while `main` stays as it was.
+
 ### What Appears in the Changelog
 
 Only user-facing changes appear in the public CHANGELOG:
