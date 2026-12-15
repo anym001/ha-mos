@@ -62,6 +62,8 @@
     "group_by_kind": "Group by kind",
     "group_docker_containers": "Group Docker containers",
     "group_docker_containers_hint": "Splits the Docker containers into the groups you sorted them into in MOS. Tap a group's heading to fold it away.",
+    "collapse_groups": "Start with groups folded",
+    "collapse_groups_hint": "Shows only the group headings at first. A group you open or fold stays that way on this device.",
     "show_server_summary": "Show server summary",
     "show_server_summary_hint": "Shows the server's load, memory and temperature under its name, and that name even with a single server.",
     "show_history": "Show load history",

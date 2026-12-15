@@ -277,6 +277,66 @@ export function splitByMosGroup<T>(rows: readonly T[], groupOf: (row: T) => MosG
 }
 
 /**
+ * Which MOS container groups the reader folded or opened on this device,
+ * keyed by group. `true` is folded. A group not in it follows `collapse_groups`.
+ */
+export type FoldState = ReadonlyMap<string, boolean>;
+
+/**
+ * Read a fold state saved by `writeFoldState`.
+ *
+ * Anything that does not parse into the expected shape reads as empty: the
+ * value lives in the browser, where another version of the card or the user
+ * may have left something else under the key.
+ */
+export function readFoldState(raw: string | null): FoldState {
+  if (!raw) {
+    return new Map();
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return new Map();
+    }
+
+    return new Map(Object.entries(parsed).filter((entry): entry is [string, boolean] => typeof entry[1] === 'boolean'));
+  } catch {
+    return new Map();
+  }
+}
+
+export function writeFoldState(state: FoldState): string {
+  return JSON.stringify(Object.fromEntries(state));
+}
+
+/** Whether a group is folded: the reader's own choice first, then the config's default. */
+export function isFolded(state: FoldState, key: string, collapseByDefault: boolean): boolean {
+  return state.get(key) ?? collapseByDefault;
+}
+
+/**
+ * The fold state after the reader taps a group's heading.
+ *
+ * A tap that brings a group back to the config's default forgets it rather
+ * than storing the default, so turning `collapse_groups` on or off later still
+ * reaches every group the reader has not set apart.
+ */
+export function toggleFold(state: FoldState, key: string, collapseByDefault: boolean): FoldState {
+  const next = new Map(state);
+  const folded = !isFolded(state, key, collapseByDefault);
+
+  if (folded === collapseByDefault) {
+    next.delete(key);
+  } else {
+    next.set(key, folded);
+  }
+
+  return next;
+}
+
+/**
  * The rows a group shows, and how many it is holding back.
  *
  * An absent cap, an opened group, or fewer rows than the cap all mean the same

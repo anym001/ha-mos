@@ -48,21 +48,25 @@ import {
   subscribeDeviceRegistry,
   subscribeEntityRegistry,
 } from './devices';
-import { normalizeConfig } from './config';
+import { CARD_DEFAULTS, normalizeConfig } from './config';
 import {
   PendingTimers,
   capRows,
   compareRows,
   countGroup,
   fillPlaceholders,
+  isFolded,
   isLinkableUrl,
   moreInfoEntity,
+  readFoldState,
   settledPending,
   showsMeasurements,
   splitByMosGroup,
+  toggleFold,
   toneFor,
+  writeFoldState,
 } from './rows';
-import type { GroupCounts, MosGroupInfo, PlaceholderValues } from './rows';
+import type { FoldState, GroupCounts, MosGroupInfo, PlaceholderValues } from './rows';
 import { HistoryLoader } from './history-loader';
 import type { HistoryMap } from './history-loader';
 import {
@@ -102,6 +106,26 @@ pickerWindow.customCards = announceCard(pickerWindow.customCards, {
  * rather than a permanently spinning one.
  */
 const PENDING_TIMEOUT_MS = 20000;
+
+/** Where the folded MOS container groups are kept in the browser's `localStorage`. */
+const FOLD_STATE_KEY = 'mos-card:folded-groups';
+
+/** Storage can be switched off or full; the card then simply forgets on reload. */
+function readStorage(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Nothing to do: the fold still applies until the page reloads.
+  }
+}
 
 /** One rendered line: a device plus the entities the row is built from. */
 interface DeviceRow {
@@ -219,8 +243,12 @@ export class MosCard extends LitElement {
    */
   @state() private expanded: ReadonlySet<string> = new Set();
 
-  /** MOS container groups the reader has folded away. Replaced rather than mutated, so Lit sees it. */
-  @state() private collapsed: ReadonlySet<string> = new Set();
+  /**
+   * MOS container groups the reader folded or opened, kept in this browser so
+   * a wall tablet comes back the way it was left. Shared by every card on the
+   * device. Replaced rather than mutated, so Lit sees it.
+   */
+  @state() private folds: FoldState = readFoldState(readStorage(FOLD_STATE_KEY));
 
   /** The recent readings of the server measurements drawn as sparklines. */
   @state() private history: HistoryMap = new Map();
@@ -340,7 +368,7 @@ export class MosCard extends LitElement {
       changedProps.has('icons') ||
       changedProps.has('pending') ||
       changedProps.has('expanded') ||
-      changedProps.has('collapsed') ||
+      changedProps.has('folds') ||
       changedProps.has('history')
     ) {
       return true;
@@ -623,7 +651,7 @@ export class MosCard extends LitElement {
                   key,
                   counts,
                   subgroups,
-                  rows: subgroups.flatMap((subgroup) => (this.collapsed.has(subgroup.key) ? [] : subgroup.rows)),
+                  rows: subgroups.flatMap((subgroup) => (this.isSubgroupFolded(subgroup.key) ? [] : subgroup.rows)),
                   hidden: 0,
                 }
               : { kind, key, counts, ...capRows(rows, this.config.max_rows, this.expanded.has(key)) },
@@ -794,10 +822,11 @@ export class MosCard extends LitElement {
   /**
    * One MOS container group: a heading that folds it away, then its rows.
    *
-   * Folding is kept for the life of the card, like `max_rows` opening.
+   * Starts folded or open as `collapse_groups` says, unless the reader tapped
+   * it on this device before.
    */
   private renderSubgroup(kind: MosDeviceKind, subgroup: RowSubgroup): TemplateResult {
-    const open = !this.collapsed.has(subgroup.key);
+    const open = !this.isSubgroupFolded(subgroup.key);
 
     return html`
       <button
@@ -827,14 +856,13 @@ export class MosCard extends LitElement {
     `;
   }
 
+  private isSubgroupFolded(key: string): boolean {
+    return isFolded(this.folds, key, this.config.collapse_groups ?? CARD_DEFAULTS.collapse_groups);
+  }
+
   private toggleSubgroup(key: string): void {
-    const collapsed = new Set(this.collapsed);
-
-    if (!collapsed.delete(key)) {
-      collapsed.add(key);
-    }
-
-    this.collapsed = collapsed;
+    this.folds = toggleFold(this.folds, key, this.config.collapse_groups ?? CARD_DEFAULTS.collapse_groups);
+    writeStorage(FOLD_STATE_KEY, writeFoldState(this.folds));
   }
 
   /**

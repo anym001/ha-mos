@@ -89,6 +89,7 @@ the form is the real card.
 | `kinds`                   | list    | Which device kinds to render.                                         | all seven           |
 | `group_by_kind`           | boolean | Show a heading above each kind.                                       | `true`              |
 | `group_docker_containers` | boolean | Split Docker containers into their MOS groups; a tap folds one away.  | `false`             |
+| `collapse_groups`         | boolean | Start the MOS groups folded; each device remembers what you tap.      | `false`             |
 | `filter`                  | object  | `include` / `exclude` name patterns.                                  | none                |
 | `max_rows`                | number  | Cap rows per group; the rest fold behind a line that opens them.      | no cap              |
 | `columns`                 | number  | One or two columns per group. A card too narrow for two falls back.   | `1`                 |
@@ -123,8 +124,9 @@ Notes on individual options:
   kind still caps, folds and opens on its own.
 - `group_docker_containers` puts each MOS container group under its own heading, with the group's
   icon or picture and how many of its containers are up, in the order MOS lists the groups.
-  Containers in no group come last. `max_rows` then caps each group, and a group folded away stays
-  folded until the page reloads. With no groups set up in MOS the list stays as it is.
+  Containers in no group come last. `max_rows` then caps each group, and `collapse_groups` starts
+  every group folded. A group you open or fold keeps that on the device you did it on, across
+  reloads and for every card there. With no groups set up in MOS the list stays as it is.
 - `sort: state` lists running first, then paused, then stopped, then unavailable, alphabetically
   within each. Disks and pools stay alphabetical either way.
 - `secondary_info: auto` picks per kind: CPU and memory for a container or VM, how many of a
