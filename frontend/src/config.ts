@@ -33,6 +33,7 @@ export const MAX_COLUMNS = 2;
  */
 export const CARD_DEFAULTS = {
   group_by_kind: true,
+  group_docker_containers: false,
   sort: 'name',
   secondary_info: 'none',
   show_server_summary: false,
@@ -59,6 +60,7 @@ export const CARD_DEFAULTS = {
  */
 export const TOGGLES = [
   'group_by_kind',
+  'group_docker_containers',
   'compact',
   'show_server_summary',
   'show_history',

@@ -12,7 +12,8 @@
     "update_available": "Update available",
     "open_update": "Update available – open to install",
     "problem": "Problem reported",
-    "show_more": "Show {count} more"
+    "show_more": "Show {count} more",
+    "ungrouped": "No group"
   },
   "errors": {
     "kinds_not_a_list": "'kinds' must be a list",
@@ -59,6 +60,8 @@
     "secondary_info_memory": "Memory usage",
     "display": "Display",
     "group_by_kind": "Group by kind",
+    "group_docker_containers": "Group Docker containers",
+    "group_docker_containers_hint": "Splits the Docker containers into the groups you sorted them into in MOS. Tap a group's heading to fold it away.",
     "show_server_summary": "Show server summary",
     "show_server_summary_hint": "Shows the server's load, memory and temperature under its name, and that name even with a single server.",
     "show_history": "Show load history",

@@ -36,6 +36,14 @@ export interface MosCardConfig extends LovelaceCardConfig {
   group_by_kind?: boolean;
 
   /**
+   * Split the Docker containers into the groups they were sorted into in MOS,
+   * each under a heading of its own that folds the group away. Default false.
+   *
+   * Groups follow MOS's order; containers in no group come last.
+   */
+  group_docker_containers?: boolean;
+
+  /**
    * Narrow the list by name. Default: everything the kinds allow.
    *
    * `include` and `exclude` each take a pattern or a list of them, matched

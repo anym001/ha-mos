@@ -20,6 +20,7 @@ import {
   moreInfoEntity,
   settledPending,
   showsMeasurements,
+  splitByMosGroup,
   toneFor,
   upsFlags,
   uptimeSince,
@@ -110,6 +111,50 @@ describe('compareRows', () => {
     const rows = [row('disk', 'disk', 'active'), row('box', 'docker_container', 'running')];
 
     expect([...rows].sort(compareRows('state', stateOf)).map((r) => r.name)).toEqual(['box', 'disk']);
+  });
+});
+
+describe('splitByMosGroup', () => {
+  const groups: Record<string, { name?: string; index?: number; icon?: string; picture?: string }> = {
+    jellyfin: { name: 'media', index: 1, icon: 'mdi:play' },
+    sonarr: { name: 'media', index: 1, icon: 'mdi:play' },
+    postgres: { name: 'databases', index: 2, picture: '/api/mos/icon/entry/token' },
+    pushbits: {},
+  };
+  const split = (names: string[]) => splitByMosGroup(names, (name) => groups[name] ?? {});
+
+  it('lists the groups in the order MOS gives them, whatever order the rows come in', () => {
+    expect(split(['jellyfin', 'postgres', 'sonarr']).map((group) => group.name)).toEqual(['media', 'databases']);
+  });
+
+  it('keeps the rows of a group in the order they arrived', () => {
+    expect(split(['sonarr', 'pushbits', 'jellyfin'])[0].rows).toEqual(['sonarr', 'jellyfin']);
+  });
+
+  it('puts the rows in no group last, without a name', () => {
+    const result = split(['pushbits', 'jellyfin']);
+
+    expect(result.map((group) => group.name)).toEqual(['media', undefined]);
+    expect(result[1].rows).toEqual(['pushbits']);
+  });
+
+  it('carries the icon and picture of each group', () => {
+    const [media, databases] = split(['jellyfin', 'postgres']);
+
+    expect(databases.picture).toBe('/api/mos/icon/entry/token');
+    expect(media.icon).toBe('mdi:play');
+  });
+
+  it('orders groups without an index after those with one, by name', () => {
+    const result = splitByMosGroup(['b', 'a', 'c'], (name) =>
+      name === 'c' ? { name: 'zeta', index: 1 } : { name: name === 'a' ? 'alpha' : 'beta' },
+    );
+
+    expect(result.map((group) => group.name)).toEqual(['zeta', 'alpha', 'beta']);
+  });
+
+  it('returns one unnamed group when no row has a group', () => {
+    expect(split(['pushbits'])).toEqual([{ rows: ['pushbits'] }]);
   });
 });
 

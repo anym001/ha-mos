@@ -59,9 +59,10 @@ import {
   moreInfoEntity,
   settledPending,
   showsMeasurements,
+  splitByMosGroup,
   toneFor,
 } from './rows';
-import type { GroupCounts, PlaceholderValues } from './rows';
+import type { GroupCounts, MosGroupInfo, PlaceholderValues } from './rows';
 import { HistoryLoader } from './history-loader';
 import type { HistoryMap } from './history-loader';
 import {
@@ -127,6 +128,19 @@ interface RowGroup {
   /** How many rows the cap is hiding; zero when nothing is hidden. */
   hidden: number;
   /** Identifies the group across renders, so an opened one stays open. */
+  key: string;
+  counts: GroupCounts;
+  /** The MOS container groups the rows are split into, when the config asks for them. */
+  subgroups?: RowSubgroup[];
+}
+
+/** Rows of one MOS container group; `name` is absent for the rows in none. */
+interface RowSubgroup {
+  name?: string;
+  icon?: string;
+  picture?: string;
+  rows: DeviceRow[];
+  hidden: number;
   key: string;
   counts: GroupCounts;
 }
@@ -204,6 +218,9 @@ export class MosCard extends LitElement {
    * also unfold the disks. Replaced rather than mutated, so Lit sees it.
    */
   @state() private expanded: ReadonlySet<string> = new Set();
+
+  /** MOS container groups the reader has folded away. Replaced rather than mutated, so Lit sees it. */
+  @state() private collapsed: ReadonlySet<string> = new Set();
 
   /** The recent readings of the server measurements drawn as sparklines. */
   @state() private history: HistoryMap = new Map();
@@ -323,6 +340,7 @@ export class MosCard extends LitElement {
       changedProps.has('icons') ||
       changedProps.has('pending') ||
       changedProps.has('expanded') ||
+      changedProps.has('collapsed') ||
       changedProps.has('history')
     ) {
       return true;
@@ -592,15 +610,24 @@ export class MosCard extends LitElement {
         if (rows.length) {
           const key = `${serverId ?? ''}:${kind}`;
 
-          const counts = countGroup(
-            kind,
-            rows.map((row) => ({
-              state: this.stateValue(row),
-              update: row.updateEntity ? this.hass?.states[row.updateEntity.entity_id]?.state : undefined,
-            })),
-          );
+          const counts = this.countRows(kind, rows);
+          const subgroups =
+            kind === 'docker_container' && this.config.group_docker_containers
+              ? this.mosSubgroups(kind, key, rows)
+              : undefined;
 
-          groups.push({ kind, key, counts, ...capRows(rows, this.config.max_rows, this.expanded.has(key)) });
+          groups.push(
+            subgroups
+              ? {
+                  kind,
+                  key,
+                  counts,
+                  subgroups,
+                  rows: subgroups.flatMap((subgroup) => (this.collapsed.has(subgroup.key) ? [] : subgroup.rows)),
+                  hidden: 0,
+                }
+              : { kind, key, counts, ...capRows(rows, this.config.max_rows, this.expanded.has(key)) },
+          );
         }
       }
 
@@ -619,6 +646,53 @@ export class MosCard extends LitElement {
     }
 
     return sections;
+  }
+
+  private countRows(kind: MosDeviceKind, rows: readonly DeviceRow[]): GroupCounts {
+    return countGroup(
+      kind,
+      rows.map((row) => ({
+        state: this.stateValue(row),
+        update: row.updateEntity ? this.hass?.states[row.updateEntity.entity_id]?.state : undefined,
+      })),
+    );
+  }
+
+  /**
+   * Split a kind's rows into the container groups MOS sorted them into.
+   *
+   * Returns undefined when no row belongs to a group, so a server without any
+   * groups renders the plain list rather than a lone "No group" heading.
+   */
+  private mosSubgroups(kind: MosDeviceKind, key: string, rows: DeviceRow[]): RowSubgroup[] | undefined {
+    const splits = splitByMosGroup(rows, (row) => this.mosGroupOf(row));
+
+    if (!splits.some((split) => split.name)) {
+      return undefined;
+    }
+
+    return splits.map((split) => {
+      const subgroupKey = `${key}:${split.name ?? ''}`;
+
+      return {
+        ...split,
+        key: subgroupKey,
+        counts: this.countRows(kind, split.rows),
+        ...capRows(split.rows, this.config.max_rows, this.expanded.has(subgroupKey)),
+      };
+    });
+  }
+
+  private mosGroupOf(row: DeviceRow): MosGroupInfo {
+    const attributes = row.stateEntity ? this.hass?.states[row.stateEntity.entity_id]?.attributes : undefined;
+    const text = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined);
+
+    return {
+      name: text(attributes?.group),
+      index: typeof attributes?.group_index === 'number' ? attributes.group_index : undefined,
+      icon: text(attributes?.group_icon),
+      picture: text(attributes?.group_picture),
+    };
   }
 
   private stateValue(row: DeviceRow): string | undefined {
@@ -702,13 +776,65 @@ export class MosCard extends LitElement {
       ${
         this.config.group_by_kind
           ? html`<div class="kind-heading">
-              <span>${localize(`kinds.${group.kind}`)}</span>${this.renderCounts(group)}
+              <span>${localize(`kinds.${group.kind}`)}</span>${this.renderCounts(group.kind, group.counts)}
             </div>`
           : nothing
       }
-      <div class="group cols-${this.config.columns ?? 1}">${group.rows.map((row) => this.renderRow(row))}</div>
-      ${this.renderMore(group)}
+      ${
+        group.subgroups
+          ? group.subgroups.map((subgroup) => this.renderSubgroup(group.kind, subgroup))
+          : html`<div class="group cols-${this.config.columns ?? 1}">
+                ${group.rows.map((row) => this.renderRow(row))}
+              </div>
+              ${this.renderMore(group)}`
+      }
     `;
+  }
+
+  /**
+   * One MOS container group: a heading that folds it away, then its rows.
+   *
+   * Folding is kept for the life of the card, like `max_rows` opening.
+   */
+  private renderSubgroup(kind: MosDeviceKind, subgroup: RowSubgroup): TemplateResult {
+    const open = !this.collapsed.has(subgroup.key);
+
+    return html`
+      <button
+        class="subgroup-heading"
+        aria-expanded=${open ? 'true' : 'false'}
+        @click=${() => this.toggleSubgroup(subgroup.key)}
+      >
+        <ha-icon class="chevron" .icon=${open ? 'mdi:chevron-down' : 'mdi:chevron-right'}></ha-icon>
+        ${
+          subgroup.picture
+            ? html`<img class="subgroup-icon" src=${subgroup.picture} alt="" loading="lazy" />`
+            : subgroup.icon
+              ? html`<ha-icon class="subgroup-icon" .icon=${subgroup.icon}></ha-icon>`
+              : nothing
+        }
+        <span class="subgroup-name">${subgroup.name ?? localize('common.ungrouped')}</span>
+        ${this.renderCounts(kind, subgroup.counts)}
+      </button>
+      ${
+        open
+          ? html`<div class="group cols-${this.config.columns ?? 1}">
+                ${subgroup.rows.map((row) => this.renderRow(row))}
+              </div>
+              ${this.renderMore(subgroup)}`
+          : nothing
+      }
+    `;
+  }
+
+  private toggleSubgroup(key: string): void {
+    const collapsed = new Set(this.collapsed);
+
+    if (!collapsed.delete(key)) {
+      collapsed.add(key);
+    }
+
+    this.collapsed = collapsed;
   }
 
   /**
@@ -716,12 +842,12 @@ export class MosCard extends LitElement {
    *
    * Only for the kinds that run: a disk or a pool has no "up" worth counting.
    */
-  private renderCounts(group: RowGroup): TemplateResult | typeof nothing {
-    if (!KIND_INFO[group.kind].hasPower) {
+  private renderCounts(kind: MosDeviceKind, counts: GroupCounts): TemplateResult | typeof nothing {
+    if (!KIND_INFO[kind].hasPower) {
       return nothing;
     }
 
-    const { running, total, updates } = group.counts;
+    const { running, total, updates } = counts;
 
     return html`<span class="kind-counts">
       ${localize('counts.running', '{running}', String(running)).replace('{total}', String(total))}
@@ -743,7 +869,7 @@ export class MosCard extends LitElement {
    * life of the card: someone who asked to see the rest is not looking for a
    * way to hide them again.
    */
-  private renderMore(group: RowGroup): TemplateResult | typeof nothing {
+  private renderMore(group: { hidden: number; key: string }): TemplateResult | typeof nothing {
     if (!group.hidden) {
       return nothing;
     }
@@ -1307,6 +1433,61 @@ export class MosCard extends LitElement {
           letter-spacing: normal;
           font-size: 1.1em;
           font-weight: 400;
+        }
+
+        /* A MOS container group: quieter than the kind heading above it, and a
+         button, because a tap folds the group away. */
+        .subgroup-heading {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          width: 100%;
+          margin: 10px 0 6px;
+          padding: 4px;
+          border: none;
+          border-radius: 8px;
+          background: none;
+          cursor: pointer;
+          font: inherit;
+          font-size: 0.9em;
+          font-weight: 500;
+          color: var(--primary-text-color);
+          text-align: start;
+        }
+
+        .subgroup-heading:hover {
+          background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+        }
+
+        .subgroup-heading:focus-visible {
+          outline: 2px solid var(--primary-color);
+          outline-offset: 1px;
+        }
+
+        .subgroup-heading .chevron {
+          --mdc-icon-size: 18px;
+          color: var(--secondary-text-color);
+        }
+
+        .subgroup-icon {
+          --mdc-icon-size: 20px;
+          width: 20px;
+          height: 20px;
+          object-fit: contain;
+          color: var(--state-icon-color, var(--secondary-text-color));
+        }
+
+        .subgroup-name {
+          flex: 1;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .subgroup-heading .kind-counts {
+          font-size: 0.85em;
+          color: var(--secondary-text-color);
         }
 
         .kind-updates {
