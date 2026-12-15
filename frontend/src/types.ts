@@ -44,6 +44,13 @@ export interface MosCardConfig extends LovelaceCardConfig {
   group_docker_containers?: boolean;
 
   /**
+   * Start the MOS container groups folded, so only their headings show.
+   * Default false. A group the reader opened or folded on this device stays
+   * that way across reloads. Needs `group_docker_containers`.
+   */
+  collapse_groups?: boolean;
+
+  /**
    * Narrow the list by name. Default: everything the kinds allow.
    *
    * `include` and `exclude` each take a pattern or a list of them, matched

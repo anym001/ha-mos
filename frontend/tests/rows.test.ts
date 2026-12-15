@@ -21,6 +21,10 @@ import {
   settledPending,
   showsMeasurements,
   splitByMosGroup,
+  toggleFold,
+  writeFoldState,
+  readFoldState,
+  isFolded,
   toneFor,
   upsFlags,
   uptimeSince,
@@ -155,6 +159,58 @@ describe('splitByMosGroup', () => {
 
   it('returns one unnamed group when no row has a group', () => {
     expect(split(['pushbits'])).toEqual([{ rows: ['pushbits'] }]);
+  });
+});
+
+describe('fold state', () => {
+  it('reads back what it wrote', () => {
+    const state = new Map([
+      ['server:docker_container:media', true],
+      ['server:docker_container:', false],
+    ]);
+
+    expect(readFoldState(writeFoldState(state))).toEqual(state);
+  });
+
+  it.each([null, '', 'not json', '[]', 'null', '42', '{"media":"yes"}'])('reads %j as nothing saved', (raw) => {
+    expect(readFoldState(raw)).toEqual(new Map());
+  });
+
+  it('keeps the valid entries of a partly broken value', () => {
+    expect(readFoldState('{"media":true,"db":"yes"}')).toEqual(new Map([['media', true]]));
+  });
+
+  it('follows the config for a group never tapped', () => {
+    expect(isFolded(new Map(), 'media', true)).toBe(true);
+    expect(isFolded(new Map(), 'media', false)).toBe(false);
+  });
+
+  it('lets a tap win over the config', () => {
+    expect(isFolded(new Map([['media', false]]), 'media', true)).toBe(false);
+    expect(isFolded(new Map([['media', true]]), 'media', false)).toBe(true);
+  });
+
+  it('remembers a tap away from the default', () => {
+    expect(toggleFold(new Map(), 'media', true)).toEqual(new Map([['media', false]]));
+    expect(toggleFold(new Map(), 'media', false)).toEqual(new Map([['media', true]]));
+  });
+
+  it('forgets a group tapped back to the default, so the config reaches it again', () => {
+    const opened = toggleFold(new Map(), 'media', true);
+
+    expect(toggleFold(opened, 'media', true)).toEqual(new Map());
+  });
+
+  it('leaves the other groups alone', () => {
+    const state = new Map([['db', true]]);
+
+    expect(toggleFold(state, 'media', false)).toEqual(
+      new Map([
+        ['db', true],
+        ['media', true],
+      ]),
+    );
+    expect(state).toEqual(new Map([['db', true]]));
   });
 });
 
