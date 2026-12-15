@@ -8,8 +8,8 @@ rejects adding a container to a second group, so each container belongs to at
 most one.
 
 A group's ``icon`` is either an MDI icon name or the URL of a PNG. For a URL, MOS
-keeps a copy of the picture under its own web root, which the coordinator
-prefers over the URL itself.
+keeps a copy of the picture under its own web root, which is the only one the
+coordinator serves.
 """
 
 from typing import Any
