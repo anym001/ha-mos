@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from custom_components.mos.const import DOCKER_IMAGE_LABEL_ATTRIBUTES, MOSDeviceKind
+from custom_components.mos.coordinator.docker_groups import group_icon
 from custom_components.mos.coordinator.docker_stats import DockerStatsContext
 from custom_components.mos.entity import MOSEntity
 from custom_components.mos.entity_utils.guest_usage import while_running
@@ -77,6 +78,7 @@ def _state_attributes(container: dict[str, Any]) -> dict[str, Any]:
         "repo": container.get("repo"),
         "network_mode": container.get("network_mode"),
         "group": container.get("group"),
+        "group_icon": group_icon(container.get("group_icon_source")),
         **{attribute: labels.get(label) for label, attribute in DOCKER_IMAGE_LABEL_ATTRIBUTES.items()},
     }
     attributes = {key: value for key, value in attributes.items() if value}
@@ -92,6 +94,9 @@ class MOSDockerContainerSensorEntityDescription(SensorEntityDescription):
     value_fn: Callable[[dict[str, Any]], StateType]
     attributes_fn: Callable[[dict[str, Any]], dict[str, Any]] | None = None
     picture_fn: Callable[[dict[str, Any]], str | None] | None = None
+    # Attributes holding a picture URL, keyed to the container field they are
+    # read from; published through the icon proxy like ``entity_picture``.
+    picture_attributes: tuple[tuple[str, str], ...] = ()
     # Resources this sensor reads beyond the one the dynamic helper syncs it
     # against, so it can report itself unavailable when they go stale. The
     # running state comes from the Docker Engine proxy, which is a separate
@@ -112,6 +117,7 @@ ENTITY_DESCRIPTIONS: tuple[MOSDockerContainerSensorEntityDescription, ...] = (
         value_fn=lambda container: container.get("state"),
         attributes_fn=_state_attributes,
         picture_fn=lambda container: container.get("icon_url"),
+        picture_attributes=(("group_picture", "group_picture_url"),),
         extra_resource_keys=frozenset({"docker_engine_containers"}),
     ),
     MOSDockerContainerSensorEntityDescription(
@@ -210,7 +216,11 @@ class MOSDockerContainerSensor(SensorEntity, MOSEntity):
         container = _find_container(self.coordinator, self._container_name)
         if container is None:
             return None
-        return self.entity_description.attributes_fn(container)
+        attributes = self.entity_description.attributes_fn(container)
+        for attribute, field in self.entity_description.picture_attributes:
+            if picture := self._proxied_picture(container.get(field)):
+                attributes[attribute] = picture
+        return attributes
 
     @property
     def entity_picture(self) -> str | None:

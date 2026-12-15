@@ -17,6 +17,7 @@ from custom_components.mos.coordinator.guest_icons import (
     GuestIconCache,
     compose_icon_path,
     docker_icon_path,
+    group_icon_path,
     lxc_icon_path,
     vm_icon_path,
 )
@@ -58,6 +59,12 @@ def test_a_stack_icon_lives_under_the_docker_directory() -> None:
     assert compose_icon_path("hahealth") == "docker_icons/compose/hahealth.png"
     assert compose_icon_path(None) is None
     assert compose_icon_path("../../etc/passwd") == "docker_icons/compose/..%2F..%2Fetc%2Fpasswd.png"
+
+
+def test_a_group_picture_lives_under_the_docker_directory() -> None:
+    """MOS downloads a group's picture there when its icon is a URL."""
+    assert group_icon_path("media") == "docker_icons/groups/media.png"
+    assert group_icon_path(None) is None
 
 
 def test_lxc_without_a_custom_icon_uses_the_distribution_artwork() -> None:

@@ -7,6 +7,7 @@ token::
 
     /docker_icons/<container name>.png
     /docker_icons/compose/<stack name>.png
+    /docker_icons/groups/<group name>.png
     /os_icons/<distribution>.png        - the stock per-distribution artwork
     /lxc_custom/<guest name>.png        - a custom icon uploaded for one guest
 
@@ -49,6 +50,7 @@ _DOCKER_ICON_DIR = "docker_icons"
 # A stack's icon is stored under the Docker directory rather than one of its
 # own; MOS mirrors it there when the stack is created or updated with an icon.
 _COMPOSE_ICON_DIR = "docker_icons/compose"
+_GROUP_ICON_DIR = "docker_icons/groups"
 _OS_ICON_DIR = "os_icons"
 # Shared by LXC and VMs despite the name: MOS stores a VM's uploaded icon in the
 # same directory as an LXC container's.
@@ -114,6 +116,19 @@ def compose_icon_path(name: str | None) -> str | None:
 
     """
     return _asset_path(_COMPOSE_ICON_DIR, name)
+
+
+def group_icon_path(name: str | None) -> str | None:
+    """
+    Return the picture path for a container group.
+
+    MOS downloads a group's picture to this path when its ``icon`` is a URL.
+
+    Returns:
+        The path, or ``None`` for a group with no name.
+
+    """
+    return _asset_path(_GROUP_ICON_DIR, name)
 
 
 def lxc_icon_path(detail: dict[str, Any]) -> str | None:
@@ -323,6 +338,16 @@ class GuestIconCache:
 
         """
         return await self.async_icon_url(compose_icon_path(name))
+
+    async def async_group_icon_url(self, name: str | None) -> str | None:
+        """
+        Return the server-hosted picture URL for a container group.
+
+        Returns:
+            The URL, or ``None`` when the server hosts no picture for it.
+
+        """
+        return await self.async_icon_url(group_icon_path(name))
 
     async def async_add_lxc_icons(self, containers: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """

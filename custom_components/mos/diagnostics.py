@@ -54,6 +54,8 @@ TO_REDACT = {
     # template icon is the only case that doesn't, and redacting it too costs
     # nothing since it carries no host to protect.
     "icon_url",
+    # A container group's picture, built from ``root_url`` the same way.
+    "group_picture_url",
     # Network addresses (e.g. an LXC container's `network` block, which is
     # nothing but addresses)
     "network",

@@ -63,7 +63,11 @@ from custom_components.mos.coordinator.compose import (
     resolve_stack_web_ui_url,
     stats_targets,
 )
-from custom_components.mos.coordinator.docker_groups import carry_forward_container_groups, merge_container_groups
+from custom_components.mos.coordinator.docker_groups import (
+    carry_forward_container_groups,
+    is_picture_source,
+    merge_container_groups,
+)
 from custom_components.mos.coordinator.docker_stats import (
     NO_DOCKER_STATS,
     DockerStatsCollector,
@@ -1497,6 +1501,7 @@ class MOSDataUpdateCoordinator(DataUpdateCoordinator):
                 data["docker_containers"],
                 (self.data or {}).get("docker_containers") or [],
             )
+        data["docker_containers"] = await self._async_add_group_pictures(data["docker_containers"])
         data["docker_containers"] = await self._async_add_docker_template_data(data["docker_containers"])
         data["docker_containers"] = await self._async_add_docker_stats(data["docker_containers"])
         data["compose_stacks"] = await self._async_add_compose_stack_data(
@@ -1696,6 +1701,27 @@ class MOSDataUpdateCoordinator(DataUpdateCoordinator):
             else by_name.get(name, {**stack, **NO_DOCKER_STATS})
             for stack in stacks
         ]
+
+    async def _async_add_group_pictures(self, containers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """
+        Stamp each Docker container with the picture of its group, if the group has one.
+
+        The copy MOS keeps under its web root wins over the URL the group names,
+        for the same reason as a container's own icon. Each group's picture is
+        probed once and cached, so the steady state costs no requests.
+
+        Returns:
+            The containers, each with ``group_picture_url`` added (possibly ``None``).
+
+        """
+        decorated: list[dict[str, Any]] = []
+        for container in containers:
+            source = container.get("group_icon_source")
+            picture = None
+            if is_picture_source(source):
+                picture = await self._guest_icon_cache.async_group_icon_url(container.get("group")) or source
+            decorated.append({**container, "group_picture_url": picture})
+        return decorated
 
     async def _async_add_docker_template_data(self, containers: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """
