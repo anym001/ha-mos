@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.4.0](https://github.com/anym001/ha-mos/compare/v0.3.8...v0.4.0) (2026-12-15)
+
+
+### Features
+
+* **card:** group docker containers by their mos group ([ab4d910](https://github.com/anym001/ha-mos/commit/ab4d910c1555c70928198cc92be7023fcb5b02e3)), closes [#180](https://github.com/anym001/ha-mos/issues/180)
+* **card:** open the update dialog from the update badge ([04761eb](https://github.com/anym001/ha-mos/commit/04761eb12c759eb738c3ec3dac082f821c28f7a5))
+* **card:** remember a mos group's fold across a rename ([c6e7fed](https://github.com/anym001/ha-mos/commit/c6e7fed0a0f1aef426fca26f024518fa1d6dbc8b)), closes [#180](https://github.com/anym001/ha-mos/issues/180)
+* **card:** start mos groups folded and remember folds per device ([9148f35](https://github.com/anym001/ha-mos/commit/9148f35ecbf0b2fd1a58548e521ce5db299271cb)), closes [#180](https://github.com/anym001/ha-mos/issues/180)
+* **sensor:** expose each docker container's mos group as an attribute ([d16539d](https://github.com/anym001/ha-mos/commit/d16539d4ac9c8e861fcbb3c61d1c7dc572fa2334)), closes [#180](https://github.com/anym001/ha-mos/issues/180)
+* **sensor:** expose the docker container group's icon or picture ([9121430](https://github.com/anym001/ha-mos/commit/9121430553dc286e0959390b044fb6c064d18e21)), closes [#180](https://github.com/anym001/ha-mos/issues/180)
+* **sensor:** expose the docker container group's mos id ([da893a8](https://github.com/anym001/ha-mos/commit/da893a82afa76f20a18eb3fdb9b2765e84eb26dd)), closes [#180](https://github.com/anym001/ha-mos/issues/180)
+* **update:** add update entities for Docker containers and compose stacks ([6daf45d](https://github.com/anym001/ha-mos/commit/6daf45da44b0b9e061b390be31cf284efe340019))
+
+
+### Bug Fixes
+
+* **card:** keep mos groups and folds steady across cards and outages ([9ec94c3](https://github.com/anym001/ha-mos/commit/9ec94c39711773a3f8e73e3a9f56db4d14300e29)), closes [#180](https://github.com/anym001/ha-mos/issues/180)
+* **coordinator:** keep a stack upgrade from failing on the re-stop ([d5306f2](https://github.com/anym001/ha-mos/commit/d5306f22326c7b2a2d86d3bbbe38c5f236e7fd75))
+* **coordinator:** serve only mos's own copy of a group picture ([3181732](https://github.com/anym001/ha-mos/commit/3181732bb298893ee36b98512d7443bf235d9ee4)), closes [#180](https://github.com/anym001/ha-mos/issues/180)
+* **entity:** build device info without deprecated item assignment ([ec7ab94](https://github.com/anym001/ha-mos/commit/ec7ab948952ed8130a0946c907e6157013ec0c8a))
+* **update:** report a pending update when both image tags match ([8ea9b44](https://github.com/anym001/ha-mos/commit/8ea9b4479482be07946afa9512338c08918e0892))
+
+
+### Documentation
+
+* describe forcing a release version with Release-As ([7e44831](https://github.com/anym001/ha-mos/commit/7e4483171593790ec1b86f5430319cd4977fd732))
+
 ## [0.3.8](https://github.com/anym001/ha-mos/compare/v0.3.7...v0.3.8) (2026-12-04)
 
 
