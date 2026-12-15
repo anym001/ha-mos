@@ -110,6 +110,9 @@ const PENDING_TIMEOUT_MS = 20000;
 /** Where the folded MOS container groups are kept in the browser's `localStorage`. */
 const FOLD_STATE_KEY = 'mos-card:folded-groups';
 
+/** Fired on `window` after a card stores a fold, so the page's other cards follow. */
+const FOLD_STATE_EVENT = 'mos-card-folds-changed';
+
 /** Storage can be switched off or full; the card then simply forgets on reload. */
 function readStorage(key: string): string | null {
   try {
@@ -251,6 +254,9 @@ export class MosCard extends LitElement {
    */
   @state() private folds: FoldState = readFoldState(readStorage(FOLD_STATE_KEY));
 
+  /** The MOS group each Docker device last reported, by device id; see `mosGroupOf`. */
+  private readonly lastGroups = new Map<string, MosGroupInfo>();
+
   /** The recent readings of the server measurements drawn as sparklines. */
   @state() private history: HistoryMap = new Map();
 
@@ -277,11 +283,18 @@ export class MosCard extends LitElement {
     super.connectedCallback();
     this.subscribeRegistries();
     this.resumePendingTimers();
+    // The page's other cards announce a fold with FOLD_STATE_EVENT; other tabs
+    // only through `storage`, which never fires in the tab that wrote.
+    window.addEventListener(FOLD_STATE_EVENT, this.reloadFolds);
+    window.addEventListener('storage', this.reloadFolds);
+    this.folds = readFoldState(readStorage(FOLD_STATE_KEY));
   }
 
   public disconnectedCallback(): void {
     super.disconnectedCallback();
     this.unsubscribeRegistries();
+    window.removeEventListener(FOLD_STATE_EVENT, this.reloadFolds);
+    window.removeEventListener('storage', this.reloadFolds);
     // The timeouts go — one firing against a detached element is exactly what
     // splitting them off was for — but the waits themselves stay. The request a
     // wait stands for is still in flight, and a card is detached and reattached
@@ -713,17 +726,33 @@ export class MosCard extends LitElement {
     });
   }
 
+  /**
+   * The MOS group a row's state entity reports.
+   *
+   * Home Assistant drops every extra attribute of an entity that has no
+   * reading, so a row without one keeps the group it last reported rather than
+   * falling under "No group" until MOS answers again.
+   */
   private mosGroupOf(row: DeviceRow): MosGroupInfo {
-    const attributes = row.stateEntity ? this.hass?.states[row.stateEntity.entity_id]?.attributes : undefined;
-    const text = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined);
+    const stateObj = row.stateEntity ? this.hass?.states[row.stateEntity.entity_id] : undefined;
 
-    return {
+    if (isUnavailableState(stateObj?.state)) {
+      return this.lastGroups.get(row.device.id) ?? {};
+    }
+
+    const attributes = stateObj?.attributes;
+    const text = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined);
+    const info: MosGroupInfo = {
       id: text(attributes?.group_id),
       name: text(attributes?.group),
       index: typeof attributes?.group_index === 'number' ? attributes.group_index : undefined,
       icon: text(attributes?.group_icon),
       picture: text(attributes?.group_picture),
     };
+
+    this.lastGroups.set(row.device.id, info);
+
+    return info;
   }
 
   private stateValue(row: DeviceRow): string | undefined {
@@ -863,10 +892,26 @@ export class MosCard extends LitElement {
     return isFolded(this.folds, key, this.config.collapse_groups ?? CARD_DEFAULTS.collapse_groups);
   }
 
+  /**
+   * Fold or open a group, on top of what is stored rather than what this card
+   * read when it was built, so a fold made in another card or tab survives.
+   */
   private toggleSubgroup(key: string): void {
-    this.folds = toggleFold(this.folds, key, this.config.collapse_groups ?? CARD_DEFAULTS.collapse_groups);
+    const stored = readFoldState(readStorage(FOLD_STATE_KEY));
+
+    this.folds = toggleFold(stored, key, this.config.collapse_groups ?? CARD_DEFAULTS.collapse_groups);
     writeStorage(FOLD_STATE_KEY, writeFoldState(this.folds));
+    window.dispatchEvent(new Event(FOLD_STATE_EVENT));
   }
+
+  /** Pick up a fold another card on this page, or another tab, has stored. */
+  private readonly reloadFolds = (event: Event): void => {
+    if (event instanceof StorageEvent && event.key !== null && event.key !== FOLD_STATE_KEY) {
+      return;
+    }
+
+    this.folds = readFoldState(readStorage(FOLD_STATE_KEY));
+  };
 
   /**
    * How many of a group's guests are up, and how many wait on an update.
