@@ -28,7 +28,9 @@ def test_group_name_and_index_are_lifted_onto_the_member() -> None:
     """A member container gets the group's name and its position in the MOS UI."""
     merged = merge_container_groups([{"name": "PushBits"}], [_group()])
 
-    assert merged == [{"name": "PushBits", "group": "media", "group_index": 2, "group_icon_source": None}]
+    assert merged == [
+        {"name": "PushBits", "group_id": "1787846094450", "group": "media", "group_index": 2, "group_icon_source": None}
+    ]
 
 
 def test_container_outside_every_group_gets_no_group_fields() -> None:
@@ -48,7 +50,16 @@ def test_compose_groups_are_ignored() -> None:
 def test_leaving_a_group_drops_the_fields() -> None:
     """A container carried forward with last poll's group loses it once the group list no longer names it."""
     merged = merge_container_groups(
-        [{"name": "PushBits", "group": "media", "group_index": 2, "group_icon_source": None}], []
+        [
+            {
+                "name": "PushBits",
+                "group_id": "1787846094450",
+                "group": "media",
+                "group_index": 2,
+                "group_icon_source": None,
+            }
+        ],
+        [],
     )
 
     assert merged == [{"name": "PushBits"}]
@@ -61,7 +72,13 @@ def test_group_fields_survive_a_failed_group_request() -> None:
     carried = carry_forward_container_groups([{"name": "PushBits"}, {"name": "nginx"}], previous)
 
     assert carried == [
-        {"name": "PushBits", "group": "media", "group_index": 2, "group_icon_source": None},
+        {
+            "name": "PushBits",
+            "group_id": "1787846094450",
+            "group": "media",
+            "group_index": 2,
+            "group_icon_source": None,
+        },
         {"name": "nginx"},
     ]
 

@@ -78,6 +78,7 @@ def _state_attributes(container: dict[str, Any]) -> dict[str, Any]:
         "repo": container.get("repo"),
         "network_mode": container.get("network_mode"),
         "group": container.get("group"),
+        "group_id": container.get("group_id"),
         "group_icon": group_icon(container.get("group_icon_source")),
         **{attribute: labels.get(label) for label, attribute in DOCKER_IMAGE_LABEL_ATTRIBUTES.items()},
     }
