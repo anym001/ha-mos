@@ -81,33 +81,34 @@ the form is the real card.
 
 ### Options
 
-| Name                  | Type    | Description                                                           | Default             |
-| --------------------- | ------- | --------------------------------------------------------------------- | ------------------- |
-| `type`                | string  | **Required.** `custom:mos-card`                                       |                     |
-| `title`               | string  | Card heading. Omit for no heading.                                    | none                |
-| `server`              | string  | Device id of the MOS server to show. Omit for every server, grouped.  | all servers         |
-| `kinds`               | list    | Which device kinds to render.                                         | all seven           |
-| `group_by_kind`       | boolean | Show a heading above each kind.                                       | `true`              |
-| `filter`              | object  | `include` / `exclude` name patterns.                                  | none                |
-| `max_rows`            | number  | Cap rows per group; the rest fold behind a line that opens them.      | no cap              |
-| `columns`             | number  | One or two columns per group. A card too narrow for two falls back.   | `1`                 |
-| `compact`             | boolean | Shorter rows with smaller controls. Two columns want this.            | `false`             |
-| `sort`                | string  | Row order within a group: `name` or `state`.                          | `name`              |
-| `secondary_info`      | string  | Extra value beside the state: `none`, `auto`, `cpu` or `memory`.      | `none`              |
-| `show_server_summary` | boolean | Show the server's CPU load, memory usage and CPU temperature.         | `false`             |
-| `show_history`        | boolean | Draw the last hour of CPU load and memory beside the summary's rings. | `false`             |
-| `show_services`       | boolean | Show SSH, Samba, NFS, Tailscale and NetBird as chips, lit while on.   | `false`             |
-| `show_icon`           | boolean | Show the row icon.                                                    | `true`              |
-| `show_state`          | boolean | Show the state value on each row.                                     | `true`              |
-| `show_link`           | boolean | Show a link button where the device has a URL.                        | `true`              |
-| `show_power`          | boolean | Show the start/stop button on guest rows.                             | `true`              |
-| `confirm_stop`        | boolean | Ask before stopping a running guest. Starting never asks.             | `false`             |
-| `show_problem`        | boolean | Badge rows whose device reports a fault (needs `show_icon`).          | `true`              |
-| `show_update`         | boolean | Badge rows whose device reports a waiting update (needs `show_icon`). | `true`              |
-| `hide_unavailable`    | boolean | Hide rows whose state is unavailable or unknown.                      | `false`             |
-| `tap_action`          | object  | Action for a tap on the row body, applied to that row's state entity. | `action: more-info` |
-| `hold_action`         | object  | Action for a 500 ms hold.                                             | `action: none`      |
-| `double_tap_action`   | object  | Action for a double tap.                                              | `action: none`      |
+| Name                      | Type    | Description                                                           | Default             |
+| ------------------------- | ------- | --------------------------------------------------------------------- | ------------------- |
+| `type`                    | string  | **Required.** `custom:mos-card`                                       |                     |
+| `title`                   | string  | Card heading. Omit for no heading.                                    | none                |
+| `server`                  | string  | Device id of the MOS server to show. Omit for every server, grouped.  | all servers         |
+| `kinds`                   | list    | Which device kinds to render.                                         | all seven           |
+| `group_by_kind`           | boolean | Show a heading above each kind.                                       | `true`              |
+| `group_docker_containers` | boolean | Split Docker containers into their MOS groups; a tap folds one away.  | `false`             |
+| `filter`                  | object  | `include` / `exclude` name patterns.                                  | none                |
+| `max_rows`                | number  | Cap rows per group; the rest fold behind a line that opens them.      | no cap              |
+| `columns`                 | number  | One or two columns per group. A card too narrow for two falls back.   | `1`                 |
+| `compact`                 | boolean | Shorter rows with smaller controls. Two columns want this.            | `false`             |
+| `sort`                    | string  | Row order within a group: `name` or `state`.                          | `name`              |
+| `secondary_info`          | string  | Extra value beside the state: `none`, `auto`, `cpu` or `memory`.      | `none`              |
+| `show_server_summary`     | boolean | Show the server's CPU load, memory usage and CPU temperature.         | `false`             |
+| `show_history`            | boolean | Draw the last hour of CPU load and memory beside the summary's rings. | `false`             |
+| `show_services`           | boolean | Show SSH, Samba, NFS, Tailscale and NetBird as chips, lit while on.   | `false`             |
+| `show_icon`               | boolean | Show the row icon.                                                    | `true`              |
+| `show_state`              | boolean | Show the state value on each row.                                     | `true`              |
+| `show_link`               | boolean | Show a link button where the device has a URL.                        | `true`              |
+| `show_power`              | boolean | Show the start/stop button on guest rows.                             | `true`              |
+| `confirm_stop`            | boolean | Ask before stopping a running guest. Starting never asks.             | `false`             |
+| `show_problem`            | boolean | Badge rows whose device reports a fault (needs `show_icon`).          | `true`              |
+| `show_update`             | boolean | Badge rows whose device reports a waiting update (needs `show_icon`). | `true`              |
+| `hide_unavailable`        | boolean | Hide rows whose state is unavailable or unknown.                      | `false`             |
+| `tap_action`              | object  | Action for a tap on the row body, applied to that row's state entity. | `action: more-info` |
+| `hold_action`             | object  | Action for a 500 ms hold.                                             | `action: none`      |
+| `double_tap_action`       | object  | Action for a double tap.                                              | `action: none`      |
 
 Valid values for `kinds`: `docker_container`, `compose_stack`, `lxc_container`, `virtual_machine`,
 `disk`, `storage_pool`, `ups`. Anything else is a configuration error and the card says so.
@@ -120,6 +121,10 @@ Notes on individual options:
 
 - `max_rows` counts per kind and per server. `group_by_kind: false` only hides the headings, so each
   kind still caps, folds and opens on its own.
+- `group_docker_containers` puts each MOS container group under its own heading, with the group's
+  icon or picture and how many of its containers are up, in the order MOS lists the groups.
+  Containers in no group come last. `max_rows` then caps each group, and a group folded away stays
+  folded until the page reloads. With no groups set up in MOS the list stays as it is.
 - `sort: state` lists running first, then paused, then stopped, then unavailable, alphabetically
   within each. Disks and pools stay alphabetical either way.
 - `secondary_info: auto` picks per kind: CPU and memory for a container or VM, how many of a

@@ -12,7 +12,8 @@
     "update_available": "Update verfügbar",
     "open_update": "Update verfügbar – zum Installieren öffnen",
     "problem": "Problem gemeldet",
-    "show_more": "{count} weitere anzeigen"
+    "show_more": "{count} weitere anzeigen",
+    "ungrouped": "Ohne Gruppe"
   },
   "errors": {
     "kinds_not_a_list": "'kinds' muss eine Liste sein",
@@ -59,6 +60,8 @@
     "secondary_info_memory": "Speicherauslastung",
     "display": "Anzeige",
     "group_by_kind": "Nach Geräteart gruppieren",
+    "group_docker_containers": "Docker-Container gruppieren",
+    "group_docker_containers_hint": "Teilt die Docker-Container in die Gruppen auf, in die du sie in MOS sortiert hast. Tippe auf die Überschrift einer Gruppe, um sie einzuklappen.",
     "show_server_summary": "Server-Zusammenfassung anzeigen",
     "show_server_summary_hint": "Zeigt Auslastung, Arbeitsspeicher und Temperatur des Servers unter seinem Namen — und diesen Namen auch bei nur einem Server.",
     "show_history": "Lastverlauf anzeigen",

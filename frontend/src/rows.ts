@@ -222,6 +222,60 @@ export function compareRows<T extends OrderableRow>(
   };
 }
 
+/** The MOS container group a row belongs to, as its state entity reports it. */
+export interface MosGroupInfo {
+  name?: string;
+  index?: number;
+  icon?: string;
+  picture?: string;
+}
+
+/** Rows of one MOS container group; `name` is absent for the rows in none. */
+export interface MosGroupSplit<T> {
+  name?: string;
+  icon?: string;
+  picture?: string;
+  rows: T[];
+}
+
+/**
+ * Split rows into the container groups they were sorted into in MOS.
+ *
+ * Groups come in MOS's own order (`index`, then name), and the rows in no group
+ * come last. Rows keep the order they arrive in, so `sort` still applies within
+ * a group.
+ */
+export function splitByMosGroup<T>(rows: readonly T[], groupOf: (row: T) => MosGroupInfo): MosGroupSplit<T>[] {
+  const named = new Map<string, MosGroupSplit<T> & { index: number }>();
+  const ungrouped: T[] = [];
+
+  for (const row of rows) {
+    const info = groupOf(row);
+
+    if (!info.name) {
+      ungrouped.push(row);
+      continue;
+    }
+
+    const split = named.get(info.name) ?? {
+      name: info.name,
+      index: info.index ?? Number.POSITIVE_INFINITY,
+      icon: info.icon,
+      picture: info.picture,
+      rows: [],
+    };
+
+    split.rows.push(row);
+    named.set(info.name, split);
+  }
+
+  const ordered: MosGroupSplit<T>[] = [...named.values()]
+    .sort((left, right) => left.index - right.index || (left.name ?? '').localeCompare(right.name ?? ''))
+    .map(({ name, icon, picture, rows: members }) => ({ name, icon, picture, rows: members }));
+
+  return ungrouped.length ? [...ordered, { rows: ungrouped }] : ordered;
+}
+
 /**
  * The rows a group shows, and how many it is holding back.
  *

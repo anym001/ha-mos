@@ -33,6 +33,7 @@ const ACTIONS = [
 const HELPERS: Readonly<Record<string, string>> = {
   kinds: 'editor.kinds_hint',
   confirm_stop: 'editor.confirm_stop_hint',
+  group_docker_containers: 'editor.group_docker_containers_hint',
   secondary_info: 'editor.secondary_info_hint',
   show_server_summary: 'editor.show_server_summary_hint',
   show_history: 'editor.show_history_hint',
