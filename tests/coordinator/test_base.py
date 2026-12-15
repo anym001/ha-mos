@@ -121,6 +121,8 @@ async def test_fetches_all_resources_by_default(
                 },
                 "ports": mock_docker_engine_containers[0]["Ports"],
                 "network_mode": "bridge",
+                "group": "orphan",
+                "group_index": 2,
                 "icon_url": "https://raw.githubusercontent.com/pushbits/logo/main/logo.png",
                 "web_ui_url": None,
                 **NO_DOCKER_STATS,
@@ -215,6 +217,7 @@ async def test_disabled_categories_are_not_fetched(hass: HomeAssistant, mock_cli
     mock_client.async_get_docker_containers.assert_not_called()
     mock_client.async_get_docker_engine_containers.assert_not_called()
     mock_client.async_get_compose_stacks.assert_not_called()
+    mock_client.async_get_docker_groups.assert_not_called()
     mock_client.async_get_vm_machines.assert_not_called()
     mock_client.async_get_osinfo.assert_called_once()
 
@@ -245,6 +248,25 @@ async def test_the_engine_list_is_still_fetched_for_compose_alone(
     mock_client.async_get_docker_engine_containers.assert_called_once()
     assert coordinator.data["docker_containers"] == []
     assert coordinator.data["compose_stacks"][0]["running_containers"] == 2
+
+
+async def test_the_group_list_is_still_fetched_for_docker_alone(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+) -> None:
+    """Containers take their group membership from it, so Compose being off is no reason to skip it."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        state=ConfigEntryState.SETUP_IN_PROGRESS,
+        options={CONF_ENABLE_COMPOSE: False},
+    )
+    coordinator = _make_coordinator(hass, mock_client, entry)
+
+    await coordinator.async_config_entry_first_refresh()
+
+    mock_client.async_get_compose_stacks.assert_not_called()
+    mock_client.async_get_docker_groups.assert_called_once()
+    assert coordinator.data["docker_containers"][0]["group"] == "orphan"
 
 
 async def test_async_start_lxc_container_calls_client_and_updates_state_optimistically(

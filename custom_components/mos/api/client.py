@@ -700,11 +700,10 @@ class MOSApiClient:
         """
         Get the container groups from ``/docker/mos/groups``.
 
-        Fetched for the sake of Compose stacks: MOS creates one group per stack
-        automatically (``compose: true``), and that group - not the stack list -
-        is where ``update_available`` and the running/total container counters
-        live. Groups a user built by hand carry ``compose: false`` and are
-        ignored here.
+        MOS creates one group per Compose stack automatically (``compose: true``),
+        and that group - not the stack list - is where ``update_available`` and
+        the running/total container counters live. Groups a user built by hand
+        carry ``compose: false`` and supply the containers' group membership.
 
         Returns:
             The parsed ``docker/mos/groups`` payload.
