@@ -63,6 +63,7 @@ from custom_components.mos.coordinator.compose import (
     resolve_stack_web_ui_url,
     stats_targets,
 )
+from custom_components.mos.coordinator.docker_groups import carry_forward_container_groups, merge_container_groups
 from custom_components.mos.coordinator.docker_stats import (
     NO_DOCKER_STATS,
     DockerStatsCollector,
@@ -816,10 +817,12 @@ class MOSDataUpdateCoordinator(DataUpdateCoordinator):
             tasks["docker_engine_containers"] = client.async_get_docker_engine_containers()
         if wanted(CONF_ENABLE_COMPOSE, DEFAULT_ENABLE_COMPOSE, "compose_stacks"):
             tasks["compose_stacks"] = client.async_get_compose_stacks()
-        # The stacks' update flag and container counters live in the group list,
-        # which is a separate endpoint and so can fail on its own; the stacks
-        # then still appear, just without those three fields.
-        if wanted(CONF_ENABLE_COMPOSE, DEFAULT_ENABLE_COMPOSE, "docker_groups"):
+        # The group list carries the containers' group membership and the stacks'
+        # update flag and counters. It is a separate endpoint and so can fail on
+        # its own; both then still appear, just without those fields.
+        if wanted(CONF_ENABLE_DOCKER, DEFAULT_ENABLE_DOCKER, "docker_groups") or wanted(
+            CONF_ENABLE_COMPOSE, DEFAULT_ENABLE_COMPOSE, "docker_groups"
+        ):
             tasks["docker_groups"] = client.async_get_docker_groups()
         if wanted(CONF_ENABLE_VM, DEFAULT_ENABLE_VM, "vm_machines"):
             tasks["vm_machines"] = client.async_get_vm_machines()
@@ -1486,11 +1489,19 @@ class MOSDataUpdateCoordinator(DataUpdateCoordinator):
                 data["docker_containers"],
                 (self.data or {}).get("docker_containers") or [],
             )
+        groups = data.pop("docker_groups", None)
+        if groups is not None:
+            data["docker_containers"] = merge_container_groups(data["docker_containers"], groups)
+        else:
+            data["docker_containers"] = carry_forward_container_groups(
+                data["docker_containers"],
+                (self.data or {}).get("docker_containers") or [],
+            )
         data["docker_containers"] = await self._async_add_docker_template_data(data["docker_containers"])
         data["docker_containers"] = await self._async_add_docker_stats(data["docker_containers"])
         data["compose_stacks"] = await self._async_add_compose_stack_data(
             data["compose_stacks"],
-            data.pop("docker_groups", None),
+            groups,
             engine_containers,
         )
         data["lxc_containers"] = await self._guest_icon_cache.async_add_lxc_icons(data["lxc_containers"])

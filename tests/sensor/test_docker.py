@@ -67,6 +67,22 @@ async def test_docker_state_sensor_carries_the_card_attributes(
     )
 
 
+async def test_docker_state_sensor_carries_the_containers_group(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+) -> None:
+    """A dashboard can section containers by the group they were sorted into in MOS."""
+    grouped = hass.states.get("sensor.sirius_docker_pushbits_state")
+    assert grouped is not None
+    assert grouped.attributes["group"] == "orphan"
+    assert grouped.attributes["group_index"] == 2
+
+    ungrouped = hass.states.get("sensor.sirius_docker_nginx_state")
+    assert ungrouped is not None
+    assert "group" not in ungrouped.attributes
+    assert "group_index" not in ungrouped.attributes
+
+
 async def test_stopped_container_still_gets_its_link_from_the_template(
     hass: HomeAssistant,
     setup_integration: MockConfigEntry,

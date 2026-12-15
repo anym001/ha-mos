@@ -76,9 +76,13 @@ def _state_attributes(container: dict[str, Any]) -> dict[str, Any]:
         # so it survives an engine proxy outage without relying on carry-forward.
         "repo": container.get("repo"),
         "network_mode": container.get("network_mode"),
+        "group": container.get("group"),
         **{attribute: labels.get(label) for label, attribute in DOCKER_IMAGE_LABEL_ATTRIBUTES.items()},
     }
-    return {key: value for key, value in attributes.items() if value}
+    attributes = {key: value for key, value in attributes.items() if value}
+    if container.get("group_index") is not None:
+        attributes["group_index"] = container["group_index"]
+    return attributes
 
 
 @dataclass(frozen=True, kw_only=True)
