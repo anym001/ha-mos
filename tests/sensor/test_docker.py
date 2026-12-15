@@ -224,6 +224,44 @@ async def test_the_server_hosted_docker_icon_wins_over_the_template_cdn(
     assert state.attributes["entity_picture"] == icon_proxy_url("http://10.0.1.30:80/docker_icons/PushBits.png")
 
 
+async def test_a_group_icon_name_becomes_an_mdi_icon(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    setup_integration: MockConfigEntry,
+    mock_docker_groups: list[dict],
+) -> None:
+    """MOS stores the bare MDI name; a card wants the prefixed one Home Assistant uses."""
+    mock_client.async_get_docker_groups.return_value = [{**group, "icon": "database"} for group in mock_docker_groups]
+    await hass.config_entries.async_reload(setup_integration.entry_id)
+    await hass.async_block_till_done()
+
+    state = hass.states.get("sensor.sirius_docker_pushbits_state")
+    assert state is not None
+    assert state.attributes["group_icon"] == "mdi:database"
+    assert "group_picture" not in state.attributes
+
+
+async def test_a_group_picture_is_served_through_home_assistant(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    setup_integration: MockConfigEntry,
+    mock_docker_groups: list[dict],
+    icon_proxy_url: Callable[[str], str],
+) -> None:
+    """The copy MOS keeps of a group's picture is published through the proxy, like a container's own icon."""
+    mock_client.async_get_docker_groups.return_value = [
+        {**group, "icon": "https://example.com/media.png"} for group in mock_docker_groups
+    ]
+    mock_client.async_static_asset_exists.return_value = True
+    await hass.config_entries.async_reload(setup_integration.entry_id)
+    await hass.async_block_till_done()
+
+    state = hass.states.get("sensor.sirius_docker_pushbits_state")
+    assert state is not None
+    assert state.attributes["group_picture"] == icon_proxy_url("http://10.0.1.30:80/docker_icons/groups/orphan.png")
+    assert "group_icon" not in state.attributes
+
+
 async def test_stats_come_from_the_container_list_when_mos_reports_them(
     hass: HomeAssistant,
     setup_integration: MockConfigEntry,

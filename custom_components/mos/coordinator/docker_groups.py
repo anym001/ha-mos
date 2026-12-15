@@ -6,6 +6,10 @@ stack (``compose: true``) and the ones a user builds by hand in the web UI
 (``compose: false``). Only the hand-made kind is about plain containers, and MOS
 rejects adding a container to a second group, so each container belongs to at
 most one.
+
+A group's ``icon`` is either an MDI icon name or the URL of a PNG. For a URL, MOS
+keeps a copy of the picture under its own web root, which the coordinator
+prefers over the URL itself.
 """
 
 from typing import Any
@@ -14,7 +18,37 @@ from typing import Any
 _GROUP_FIELDS = {
     "name": "group",
     "index": "group_index",
+    "icon": "group_icon_source",
 }
+
+_MDI_PREFIX = "mdi:"
+
+
+def is_picture_source(source: object) -> bool:
+    """
+    Tell whether a group's ``icon`` names a picture rather than an icon.
+
+    Returns:
+        ``True`` for an ``http(s)`` URL.
+
+    """
+    return isinstance(source, str) and source.startswith(("http://", "https://"))
+
+
+def group_icon(source: object) -> str | None:
+    """
+    Turn a group's ``icon`` into a Home Assistant icon, if it names one.
+
+    MOS stores the bare MDI name (``database``), Home Assistant wants it prefixed.
+
+    Returns:
+        The icon (``mdi:database``), or ``None`` for a picture URL or no icon.
+
+    """
+    if not isinstance(source, str) or not source.strip() or is_picture_source(source):
+        return None
+    source = source.strip()
+    return source if ":" in source else f"{_MDI_PREFIX}{source}"
 
 
 def merge_container_groups(
