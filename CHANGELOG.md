@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.1](https://github.com/anym001/ha-mos/compare/v0.4.0...v0.4.1) (2026-12-16)
+
+
+### Features
+
+* **card:** fold the card editor into sections ([168d71d](https://github.com/anym001/ha-mos/commit/168d71dc353b37e1bee0ce08d17dacc32cb22a31))
+* **sensor:** show docker image digests in short form ([8479354](https://github.com/anym001/ha-mos/commit/8479354d9de512955c834599f60f4ea7812192f8))
+* **update:** show short image digests and a release link ([1de6deb](https://github.com/anym001/ha-mos/commit/1de6deb99524a519ac4ac0f87e4cc9e5ec6786ca))
+
+
+### Bug Fixes
+
+* **sensor:** report unknown when docker image versions are empty ([6b996d0](https://github.com/anym001/ha-mos/commit/6b996d07476c2df9a874429c76a9bf0be8d18b64))
+
 ## [0.4.0](https://github.com/anym001/ha-mos/compare/v0.3.8...v0.4.0) (2026-12-15)
 
 
