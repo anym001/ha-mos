@@ -24,7 +24,8 @@ start or reload - see ``_async_add_docker_stats``.
 
 Note: the ``local``/``remote`` fields are image tags when the container uses
 one (e.g. ``1.20.2``), but fall back to a full image digest (``sha256:...``)
-when it doesn't - both are valid string states, just not always human-scale.
+when it doesn't; the version sensors show a digest in Docker's 12-character
+short form, the same value the update entity shows.
 """
 
 from collections.abc import Callable
@@ -35,6 +36,7 @@ from custom_components.mos.const import DOCKER_IMAGE_LABEL_ATTRIBUTES, MOSDevice
 from custom_components.mos.coordinator.docker_groups import group_icon
 from custom_components.mos.coordinator.docker_stats import DockerStatsContext
 from custom_components.mos.entity import MOSEntity
+from custom_components.mos.entity_utils.docker_image import short_image_version
 from custom_components.mos.entity_utils.guest_usage import while_running
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import PERCENTAGE, UnitOfInformation
@@ -124,12 +126,12 @@ ENTITY_DESCRIPTIONS: tuple[MOSDockerContainerSensorEntityDescription, ...] = (
     MOSDockerContainerSensorEntityDescription(
         key="installed_version",
         translation_key="docker_installed_version",
-        value_fn=lambda container: container.get("local") or None,
+        value_fn=lambda container: short_image_version(container.get("local")),
     ),
     MOSDockerContainerSensorEntityDescription(
         key="latest_version",
         translation_key="docker_latest_version",
-        value_fn=lambda container: container.get("remote") or None,
+        value_fn=lambda container: short_image_version(container.get("remote")),
     ),
 )
 

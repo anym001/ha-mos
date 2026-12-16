@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 from custom_components.mos.api import MOSApiClientError
 from custom_components.mos.const import LOGGER, MOSDeviceKind
 from custom_components.mos.entity import MOSEntity
+from custom_components.mos.entity_utils.docker_image import short_image_version
 from homeassistant.components.update import UpdateEntity, UpdateEntityDescription, UpdateEntityFeature
 from homeassistant.exceptions import HomeAssistantError
 
@@ -32,20 +33,8 @@ _VERSION_UPDATE_AVAILABLE: Final = "Update available"
 # derivation needs a string to compare, and "unknown" is the honest value.
 _INSTALLED_VERSION_UNKNOWN: Final = "unknown"
 
-_DIGEST_PREFIX: Final = "sha256:"
-# Docker's own short-ID length, as ``docker images`` prints it.
-_SHORT_DIGEST_LENGTH: Final = 12
 _DEFAULT_IMAGE_TAG: Final = "latest"
 _IMAGE_SOURCE_LABEL: Final = "org.opencontainers.image.source"
-
-
-def _display_version(value: str | None) -> str | None:
-    """Return an image tag as is, and a ``sha256:`` digest in Docker's 12-character short form."""
-    if not value:
-        return None
-    if value.startswith(_DIGEST_PREFIX):
-        return value.removeprefix(_DIGEST_PREFIX)[:_SHORT_DIGEST_LENGTH]
-    return value
 
 
 def _image_tag(repo: str | None) -> str | None:
@@ -132,7 +121,9 @@ class MOSDockerContainerUpdateEntity(UpdateEntity, MOSEntity):
         if container is None:
             return None
         return (
-            _display_version(container.get("local")) or _image_tag(container.get("repo")) or _INSTALLED_VERSION_UNKNOWN
+            short_image_version(container.get("local"))
+            or _image_tag(container.get("repo"))
+            or _INSTALLED_VERSION_UNKNOWN
         )
 
     @property
@@ -143,7 +134,7 @@ class MOSDockerContainerUpdateEntity(UpdateEntity, MOSEntity):
             return None
         update_available = container.get("update_available")
         if update_available is True:
-            remote = _display_version(container.get("remote"))
+            remote = short_image_version(container.get("remote"))
             if remote and remote != self.installed_version:
                 return remote
             return _VERSION_UPDATE_AVAILABLE
