@@ -792,11 +792,17 @@ optimistically clear the update flag on success.
   itself would do, including its `--remove-orphans` and dangling-image pruning on compose upgrades.
 - Home Assistant derives an update entity's state by comparing `installed_version` against `latest_version` — there
   is no `update_available` property to set. MOS's boolean flag is therefore mapped onto the version pair the way
-  ha-unraid maps its own: while an update is pending, `latest_version` reads the real `remote` image tag when MOS
-  reports one that differs from `local` (a tag, not a `sha256:` digest), falling back to the "Update available"
-  marker; when no update is
-  pending it mirrors `installed_version` (so the entity reports off); when the flag is absent the entity reports
-  unknown. The real `local`/`remote` image tags stay on the version sensors, which can compare them properly.
+  ha-unraid maps its own: while an update is pending, `latest_version` reads `remote` when it differs from the
+  installed version, falling back to the "Update available" marker; when no update is pending it mirrors
+  `installed_version` (so the entity reports off); when the flag is absent the entity reports unknown. The real
+  `local`/`remote` values stay on the version sensors.
+- On a container, both versions are shown the way `docker images` shows them: a tag as is, a `sha256:` digest as its
+  12-character short ID. When MOS reports no `local` image, `installed_version` falls back to the tag in `repo`
+  (`latest` when it names none) and reads "unknown" only when that is missing too. Because a digest is not ordered,
+  `version_is_newer` returns MOS's flag instead of Home Assistant's version comparison, which would read an all-digit
+  short digest as a number and could report off while an update is pending.
+- `release_url` comes from the image's `org.opencontainers.image.source` label, restricted to http(s) because the
+  image author writes it; a GitHub repository links to its releases page.
 - A stack has several images and MOS reports no single version pair for it, so its `installed_version` reads
   "unknown" — the state derivation needs a string to compare, and "unknown" is the honest value for a stack.
 - Reusing `CONF_ENABLE_DOCKER`/`CONF_ENABLE_COMPOSE` keeps the new entities under the existing category switches
@@ -814,8 +820,9 @@ optimistically clear the update flag on success.
   whether a stack runs. If that second stop fails, the upgrade still counts as done and the stack is left running.
 - A constant "Update available" marker has a known limitation: once an update is skipped, Home Assistant's
   `skipped_version` reads "Update available", and a newer image reports the same marker, so the entity can go quiet
-  instead of reporting on. It affects every stack and every container without a distinct remote tag; it is accepted
-  because MOS reports no version pair for them.
+  instead of reporting on. It affects every stack, and only those containers whose `local` and `remote` are the same
+  floating tag; containers with digests get a distinct `latest_version` per image, so a skipped one is not carried
+  over to the next.
 - A readonly token blocks the install button with the same `insufficient_write_permission` error as the switches.
 
 ## Future Considerations

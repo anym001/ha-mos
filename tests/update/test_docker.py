@@ -1,5 +1,6 @@
 """Tests for the dynamic per-container Docker update entity (MOS ``/docker/mos/upgrade``)."""
 
+from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
@@ -45,35 +46,117 @@ async def test_docker_update_with_identical_tags_uses_marker(
     assert pushbits.attributes["latest_version"] == "Update available"
 
 
-async def test_docker_update_uses_marker_when_remote_is_a_digest(
+def _set_container(setup_integration: MockConfigEntry, name: str, **fields: Any) -> None:
+    """Overwrite fields of one container in the coordinator data and push it to the entities."""
+    coordinator = setup_integration.runtime_data.coordinator
+    for container in coordinator.data["docker_containers"]:
+        if container["name"] == name:
+            container.update(fields)
+    coordinator.async_set_updated_data(coordinator.data)
+
+
+async def test_docker_update_shows_digests_in_short_form(
     hass: HomeAssistant,
     setup_integration: MockConfigEntry,
 ) -> None:
-    """A pending update whose remote is a sha256 digest falls back to the marker."""
-    coordinator = setup_integration.runtime_data.coordinator
-    for container in coordinator.data["docker_containers"]:
-        if container["name"] == "PushBits":
-            container["remote"] = "sha256:1c2eac2224f82d2d8b6a7e8af30f1650ed9f06ddf81fe40bbf841fa794295c15"
-    coordinator.async_set_updated_data(coordinator.data)
+    """A digest-only image reads as Docker's 12-character short ID, not the full sha256 string."""
+    nginx = hass.states.get("update.sirius_docker_nginx_update")
+    assert nginx.attributes["installed_version"] == "1c2eac2224f8"
+    assert nginx.attributes["latest_version"] == "1c2eac2224f8"
+
+    _set_container(
+        setup_integration,
+        "nginx",
+        remote="sha256:17de8d0ac6a6bcfd5ef9aca43d6c0aa2fd031a07d6ee9b8a3b7c6c646efe35bf",
+        update_available=True,
+    )
+
+    nginx = hass.states.get("update.sirius_docker_nginx_update")
+    assert nginx.state == "on"
+    assert nginx.attributes["latest_version"] == "17de8d0ac6a6"
+
+
+async def test_docker_update_without_local_image_shows_its_tag(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+) -> None:
+    """With no local image reported, the tag the container was created from stands in for "unknown"."""
+    _set_container(
+        setup_integration,
+        "PushBits",
+        repo="gtstef/filebrowser:stable",
+        local="",
+        remote="sha256:17de8d0ac6a6bcfd5ef9aca43d6c0aa2fd031a07d6ee9b8a3b7c6c646efe35bf",
+    )
 
     pushbits = hass.states.get("update.sirius_docker_pushbits_update")
     assert pushbits.state == "on"
-    assert pushbits.attributes["latest_version"] == "Update available"
+    assert pushbits.attributes["installed_version"] == "stable"
+    assert pushbits.attributes["latest_version"] == "17de8d0ac6a6"
 
 
-async def test_docker_installed_version_falls_back_to_unknown(
+@pytest.mark.parametrize(
+    ("repo", "expected"),
+    [
+        ("ghcr.io/pushbits/server", "latest"),
+        ("registry.local:5000/team/app", "latest"),
+        ("registry.local:5000/team/app:2.1", "2.1"),
+        ("library/nginx@sha256:1c2eac2224f82d2d8b6a7e8af30f1650ed9f06ddf81fe40bbf841fa794295c15", "unknown"),
+        (None, "unknown"),
+    ],
+)
+async def test_docker_installed_version_fallback(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    repo: str | None,
+    expected: str,
+) -> None:
+    """Without a local image the image reference's tag is used, and "unknown" only when it names none."""
+    _set_container(setup_integration, "PushBits", repo=repo, local="")
+
+    pushbits = hass.states.get("update.sirius_docker_pushbits_update")
+    assert pushbits.attributes["installed_version"] == expected
+
+
+async def test_docker_update_with_numeric_short_digest_still_reports_on(
     hass: HomeAssistant,
     setup_integration: MockConfigEntry,
 ) -> None:
-    """A container with no local tag reports "unknown", never a made-up tag."""
-    coordinator = setup_integration.runtime_data.coordinator
-    for container in coordinator.data["docker_containers"]:
-        if container["name"] == "PushBits":
-            container["local"] = ""
-    coordinator.async_set_updated_data(coordinator.data)
+    """MOS's flag decides, not a version comparison that reads an all-digit digest as a lower number."""
+    _set_container(
+        setup_integration,
+        "nginx",
+        local="sha256:923456789012aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        remote="sha256:123456789012bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        update_available=True,
+    )
+
+    nginx = hass.states.get("update.sirius_docker_nginx_update")
+    assert nginx.attributes["latest_version"] == "123456789012"
+    assert nginx.state == "on"
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("https://github.com/pushbits/server", "https://github.com/pushbits/server/releases"),
+        ("https://github.com/pushbits/server.git", "https://github.com/pushbits/server/releases"),
+        ("https://gitlab.com/group/project", "https://gitlab.com/group/project"),
+        ("javascript:alert(1)", None),
+        (None, None),
+    ],
+)
+async def test_docker_update_release_url_from_image_source(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    source: str | None,
+    expected: str | None,
+) -> None:
+    """The image's source label links to its releases, and nothing but http(s) is ever linked."""
+    _set_container(setup_integration, "PushBits", labels={"org.opencontainers.image.source": source})
 
     pushbits = hass.states.get("update.sirius_docker_pushbits_update")
-    assert pushbits.attributes["installed_version"] == "unknown"
+    assert pushbits.attributes["release_url"] == expected
 
 
 async def test_docker_update_is_not_diagnostic(
