@@ -124,12 +124,12 @@ ENTITY_DESCRIPTIONS: tuple[MOSDockerContainerSensorEntityDescription, ...] = (
     MOSDockerContainerSensorEntityDescription(
         key="installed_version",
         translation_key="docker_installed_version",
-        value_fn=lambda container: container.get("local"),
+        value_fn=lambda container: container.get("local") or None,
     ),
     MOSDockerContainerSensorEntityDescription(
         key="latest_version",
         translation_key="docker_latest_version",
-        value_fn=lambda container: container.get("remote"),
+        value_fn=lambda container: container.get("remote") or None,
     ),
 )
 

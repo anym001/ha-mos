@@ -32,6 +32,20 @@ async def test_docker_container_sensor_values(
     assert latest.state == "1.21.0"
 
 
+async def test_docker_version_sensor_without_a_value_reads_unknown(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+) -> None:
+    """MOS reports an empty ``local`` for an image it has no record of; that is unknown, not an empty state."""
+    coordinator = setup_integration.runtime_data.coordinator
+    for container in coordinator.data["docker_containers"]:
+        if container["name"] == "PushBits":
+            container["local"] = ""
+    coordinator.async_set_updated_data(coordinator.data)
+
+    assert hass.states.get("sensor.sirius_docker_pushbits_installed_version").state == "unknown"
+
+
 async def test_docker_state_sensor_carries_the_running_state(
     hass: HomeAssistant,
     setup_integration: MockConfigEntry,
