@@ -32,6 +32,15 @@ async def test_docker_container_sensor_values(
     assert latest.state == "1.21.0"
 
 
+async def test_docker_version_sensors_show_digests_in_short_form(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+) -> None:
+    """A digest-only image reads as Docker's 12-character short ID, matching the update entity."""
+    assert hass.states.get("sensor.sirius_docker_nginx_installed_version").state == "1c2eac2224f8"
+    assert hass.states.get("sensor.sirius_docker_nginx_latest_version").state == "1c2eac2224f8"
+
+
 async def test_docker_version_sensor_without_a_value_reads_unknown(
     hass: HomeAssistant,
     setup_integration: MockConfigEntry,
