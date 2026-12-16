@@ -338,7 +338,8 @@ What is covered is the files that hold logic rather than rendering:
 - `src/config.ts` — validation, defaults, and the conversions between the editor's filter lines and
   the stored `filter` key. `CARD_DEFAULTS` is read by both the card's `setConfig` and the editor's
   form data, so the two cannot disagree about what an untouched option does, and `TOGGLES` sits
-  beside it so a boolean without a switch fails a test.
+  beside it so a boolean without a switch fails a test. `EDITOR_SECTIONS` folds the editor into
+  sections, and a test checks it places every option exactly once.
 - `src/rows.ts` — the tone a row is drawn in, the order rows come in, the row cap, which waiting
   power buttons the incoming states have answered, and the timeouts that end a wait nobody did.
   The timers are tested with `vi.useFakeTimers()`, which is the only exercise that path gets: on a

@@ -75,7 +75,9 @@ secondary_info: auto
 ```
 
 Every option is in the visual editor, so YAML is only needed if you prefer it. The preview beside
-the form is the real card.
+the form is the real card. Title, server and kinds sit at the top; the rest folds into sections —
+selection, groups and layout, server summary, row content and actions. A switch that only works
+with another one on, such as starting groups folded, shows up once that one is on.
 
 ![The card's visual editor, with the live preview beside it](assets/editor-light.png)
 

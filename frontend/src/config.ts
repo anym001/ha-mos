@@ -77,6 +77,63 @@ export const TOGGLES = [
   'hide_unavailable',
 ] as const satisfies readonly (keyof typeof CARD_DEFAULTS)[];
 
+/** The editor fields that stay in view above the folding sections. */
+export const EDITOR_HEADER_FIELDS = ['title', 'server', 'kinds'] as const;
+
+/**
+ * The editor's folding sections, in order, with the fields each one holds.
+ *
+ * A field belongs to exactly one section — the tests check that against
+ * `TOGGLES` and the header, so an option cannot fall out of the editor.
+ */
+export const EDITOR_SECTIONS = [
+  {
+    name: 'selection',
+    icon: 'mdi:filter-variant',
+    fields: ['filter_include', 'filter_exclude', 'hide_unavailable'],
+  },
+  {
+    name: 'layout',
+    icon: 'mdi:format-list-group',
+    fields: ['group_by_kind', 'group_docker_containers', 'collapse_groups', 'sort', 'max_rows', 'columns', 'compact'],
+  },
+  {
+    name: 'summary',
+    icon: 'mdi:server',
+    fields: ['show_server_summary', 'show_history', 'show_services'],
+  },
+  {
+    name: 'rows',
+    icon: 'mdi:eye',
+    fields: ['show_icon', 'show_state', 'secondary_info', 'show_link', 'show_power', 'show_problem', 'show_update'],
+  },
+  {
+    name: 'actions',
+    icon: 'mdi:gesture-tap',
+    fields: ['confirm_stop', 'tap_action', 'hold_action', 'double_tap_action'],
+  },
+] as const;
+
+/** A switch the card only reads while another one is on. */
+const EDITOR_REQUIRES: Readonly<Record<string, (typeof TOGGLES)[number]>> = {
+  collapse_groups: 'group_docker_containers',
+  show_history: 'show_server_summary',
+};
+
+/**
+ * The fields of a section worth offering for the given form data.
+ *
+ * A switch that would change nothing is hidden rather than shown disabled; its
+ * value stays in the config, so it applies again once its parent is back on.
+ */
+export function visibleEditorFields(fields: readonly string[], data: Readonly<Record<string, unknown>>): string[] {
+  return fields.filter((field) => {
+    const parent = EDITOR_REQUIRES[field];
+
+    return !parent || (data[parent] ?? CARD_DEFAULTS[parent]) === true;
+  });
+}
+
 /**
  * Check a config and fill in what it leaves out.
  *
