@@ -12,7 +12,16 @@ import {
   findServerDevices,
   subscribeDeviceRegistry,
 } from './devices';
-import { CARD_DEFAULTS, MAX_COLUMNS, TOGGLES, foldFilter, patternsToText } from './config';
+import {
+  CARD_DEFAULTS,
+  EDITOR_HEADER_FIELDS,
+  EDITOR_SECTIONS,
+  MAX_COLUMNS,
+  TOGGLES,
+  foldFilter,
+  patternsToText,
+  visibleEditorFields,
+} from './config';
 import { localize, setLanguage } from './localize/localize';
 import { defineWhenHostReady } from './register';
 
@@ -41,6 +50,7 @@ const HELPERS: Readonly<Record<string, string>> = {
   show_services: 'editor.show_services_hint',
   show_problem: 'editor.show_problem_hint',
   filter_include: 'editor.filter_hint',
+  actions: 'editor.actions_hint',
   max_rows: 'editor.max_rows_hint',
   columns: 'editor.columns_hint',
 };
@@ -48,11 +58,14 @@ const HELPERS: Readonly<Record<string, string>> = {
 /** One entry of an `ha-form` schema. Home Assistant types this internally. */
 interface FormSchema {
   name: string;
-  /** Absent on the `constant` rows, which render text rather than an input. */
+  /** Absent on the `expandable` sections, which hold fields rather than a value. */
   selector?: Record<string, unknown>;
-  /** `constant` renders `label: value` as static text and collects no data. */
-  type?: 'constant';
-  value?: string;
+  /** `expandable` folds its `schema` behind a heading; `flatten` keeps the config flat. */
+  type?: 'expandable';
+  flatten?: boolean;
+  title?: string;
+  icon?: string;
+  schema?: FormSchema[];
 }
 
 export class MosCardEditor extends LitElement implements LovelaceCardEditor {
@@ -125,70 +138,88 @@ export class MosCardEditor extends LitElement implements LovelaceCardEditor {
    * emitting the event this editor listened for, leaving a dropdown that opened,
    * listed both servers and did nothing at all when one was clicked.
    */
-  private _schema(): FormSchema[] {
+  private _schema(data: Readonly<Record<string, unknown>>): FormSchema[] {
     return [
-      { name: 'title', selector: { text: {} } },
-      {
-        name: 'server',
-        selector: {
-          select: {
-            mode: 'dropdown',
-            options: [
-              { value: '', label: localize('editor.all_servers') },
-              ...this._servers.map((server) => ({
-                value: server.id,
-                label: server.name_by_user || server.name || server.id,
-              })),
-            ],
-          },
-        },
-      },
-      {
-        name: 'kinds',
-        selector: {
-          select: {
-            multiple: true,
-            options: MOS_DEVICE_KINDS.map((kind) => ({ value: kind, label: localize(`kinds.${kind}`) })),
-          },
-        },
-      },
-      { name: 'filter_include', selector: { text: {} } },
-      { name: 'filter_exclude', selector: { text: {} } },
-      { name: 'max_rows', selector: { number: { min: 1, max: 100, mode: 'box' } } },
-      { name: 'columns', selector: { number: { min: 1, max: MAX_COLUMNS, mode: 'slider' } } },
-      {
-        name: 'sort',
-        selector: {
-          select: {
-            mode: 'dropdown',
-            options: ROW_SORTS.map((sort) => ({ value: sort, label: localize(`editor.sort_${sort}`) })),
-          },
-        },
-      },
-      {
-        name: 'secondary_info',
-        selector: {
-          select: {
-            mode: 'dropdown',
-            options: SECONDARY_INFO_MODES.map((mode) => ({
-              value: mode,
-              label: localize(`editor.secondary_info_${mode}`),
-            })),
-          },
-        },
-      },
-      ...TOGGLES.map((option) => ({ name: option, selector: { boolean: {} } })),
-      // A `constant` row rather than a helper on the tap field: Home Assistant
-      // renders a `ui_action` helper as a tooltip behind a "?", which hides a
-      // rule that applies to all three gestures — and hides it completely on
-      // touch, where there is nothing to hover. This row collects no data, so
-      // the name never reaches the config.
-      { name: 'actions_note', type: 'constant', value: localize('editor.actions_hint') },
-      ...ACTIONS.map((action) => ({
-        name: action.name,
-        selector: { ui_action: { default_action: action.default } },
+      ...EDITOR_HEADER_FIELDS.map((name) => this._field(name)),
+      ...EDITOR_SECTIONS.map((section) => ({
+        name: section.name,
+        type: 'expandable' as const,
+        flatten: true,
+        title: localize(`editor.section_${section.name}`),
+        icon: section.icon,
+        schema: visibleEditorFields(section.fields, data).map((name) => this._field(name)),
       })),
     ];
+  }
+
+  /** The input for one config option, by its name. */
+  private _field(name: string): FormSchema {
+    const action = ACTIONS.find((candidate) => candidate.name === name);
+
+    if (action) {
+      return { name, selector: { ui_action: { default_action: action.default } } };
+    }
+    if ((TOGGLES as readonly string[]).includes(name)) {
+      return { name, selector: { boolean: {} } };
+    }
+
+    switch (name) {
+      case 'server':
+        return {
+          name,
+          selector: {
+            select: {
+              mode: 'dropdown',
+              options: [
+                { value: '', label: localize('editor.all_servers') },
+                ...this._servers.map((server) => ({
+                  value: server.id,
+                  label: server.name_by_user || server.name || server.id,
+                })),
+              ],
+            },
+          },
+        };
+      case 'kinds':
+        return {
+          name,
+          selector: {
+            select: {
+              multiple: true,
+              options: MOS_DEVICE_KINDS.map((kind) => ({ value: kind, label: localize(`kinds.${kind}`) })),
+            },
+          },
+        };
+      case 'max_rows':
+        return { name, selector: { number: { min: 1, max: 100, mode: 'box' } } };
+      case 'columns':
+        return { name, selector: { number: { min: 1, max: MAX_COLUMNS, mode: 'slider' } } };
+      case 'sort':
+        return {
+          name,
+          selector: {
+            select: {
+              mode: 'dropdown',
+              options: ROW_SORTS.map((sort) => ({ value: sort, label: localize(`editor.sort_${sort}`) })),
+            },
+          },
+        };
+      case 'secondary_info':
+        return {
+          name,
+          selector: {
+            select: {
+              mode: 'dropdown',
+              options: SECONDARY_INFO_MODES.map((mode) => ({
+                value: mode,
+                label: localize(`editor.secondary_info_${mode}`),
+              })),
+            },
+          },
+        };
+      default:
+        return { name, selector: { text: {} } };
+    }
   }
 
   /**
@@ -229,11 +260,13 @@ export class MosCardEditor extends LitElement implements LovelaceCardEditor {
       return nothing;
     }
 
+    const data = this._data(this._config);
+
     return html`
       <ha-form
         .hass=${this.hass}
-        .data=${this._data(this._config)}
-        .schema=${this._schema()}
+        .data=${data}
+        .schema=${this._schema(data)}
         .computeLabel=${this._computeLabel}
         .computeHelper=${this._computeHelper}
         @value-changed=${this._valueChanged}

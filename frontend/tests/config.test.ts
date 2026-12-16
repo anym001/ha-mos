@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CARD_DEFAULTS,
+  EDITOR_HEADER_FIELDS,
+  EDITOR_SECTIONS,
   MAX_COLUMNS,
   OVERVIEW_DEFAULTS,
   OVERVIEW_TOGGLES,
@@ -18,6 +20,7 @@ import {
   normalizeOverviewConfig,
   patternsToText,
   textToPatterns,
+  visibleEditorFields,
 } from '../src/config';
 import { MOS_DEVICE_KINDS, ROW_SORTS, SECONDARY_INFO_MODES } from '../src/devices';
 import type { MosCardConfig } from '../src/types';
@@ -210,6 +213,54 @@ describe('editor and card defaults', () => {
     expect(CARD_DEFAULTS.compact).toBe(false);
     expect(CARD_DEFAULTS.show_problem).toBe(true);
     expect(CARD_DEFAULTS.show_update).toBe(true);
+  });
+});
+
+describe('editor sections', () => {
+  const placed = [...EDITOR_HEADER_FIELDS, ...EDITOR_SECTIONS.flatMap((section) => section.fields)];
+  const options = [
+    ...TOGGLES,
+    'title',
+    'server',
+    'kinds',
+    'filter_include',
+    'filter_exclude',
+    'max_rows',
+    'columns',
+    'sort',
+    'secondary_info',
+    'tap_action',
+    'hold_action',
+    'double_tap_action',
+  ];
+
+  it('places every option in the editor exactly once', () => {
+    expect([...placed].sort()).toEqual([...options].sort());
+  });
+
+  it('gives no section the name of an option', () => {
+    for (const section of EDITOR_SECTIONS) {
+      expect(options).not.toContain(section.name);
+    }
+  });
+
+  it('hides a switch whose parent is off', () => {
+    const fields = ['group_docker_containers', 'collapse_groups', 'show_server_summary', 'show_history'];
+
+    expect(visibleEditorFields(fields, { group_docker_containers: false, show_server_summary: false })).toEqual([
+      'group_docker_containers',
+      'show_server_summary',
+    ]);
+  });
+
+  it('shows a switch once its parent is on', () => {
+    const fields = ['collapse_groups', 'show_history'];
+
+    expect(visibleEditorFields(fields, { group_docker_containers: true, show_server_summary: true })).toEqual(fields);
+  });
+
+  it('reads an absent parent as its default', () => {
+    expect(visibleEditorFields(['collapse_groups', 'show_history', 'sort'], {})).toEqual(['sort']);
   });
 });
 
