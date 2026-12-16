@@ -12,6 +12,7 @@ is documented in docs/development/DECISIONS.md (search for "update entities").
 """
 
 from typing import TYPE_CHECKING, Any, Final
+from urllib.parse import urlsplit
 
 from custom_components.mos.api import MOSApiClientError
 from custom_components.mos.const import LOGGER, MOSDeviceKind
@@ -27,18 +28,54 @@ if TYPE_CHECKING:
 # while an update is pending (see the DECISIONS entry for the full mapping).
 _VERSION_UPDATE_AVAILABLE: Final = "Update available"
 
-# Fallback when MOS reports no ``local`` tag: the state derivation needs a
-# string to compare, and "unknown" is the honest value (same as for stacks).
+# Fallback when MOS reports neither a ``local`` image nor a ``repo``: the state
+# derivation needs a string to compare, and "unknown" is the honest value.
 _INSTALLED_VERSION_UNKNOWN: Final = "unknown"
 
+_DIGEST_PREFIX: Final = "sha256:"
+# Docker's own short-ID length, as ``docker images`` prints it.
+_SHORT_DIGEST_LENGTH: Final = 12
+_DEFAULT_IMAGE_TAG: Final = "latest"
+_IMAGE_SOURCE_LABEL: Final = "org.opencontainers.image.source"
 
-def _is_real_tag(tag: str | None) -> bool:
-    """Return whether a tag is a real image tag rather than a digest or empty.
 
-    MOS reports ``sha256:`` digests for most images; a digest is not a version
-    a user can read, so it never goes on the Updates page.
+def _display_version(value: str | None) -> str | None:
+    """Return an image tag as is, and a ``sha256:`` digest in Docker's 12-character short form."""
+    if not value:
+        return None
+    if value.startswith(_DIGEST_PREFIX):
+        return value.removeprefix(_DIGEST_PREFIX)[:_SHORT_DIGEST_LENGTH]
+    return value
+
+
+def _image_tag(repo: str | None) -> str | None:
+    """Return the tag an image reference such as ``gtstef/filebrowser:stable`` names.
+
+    A reference without a tag means ``latest`` to Docker; one pinned by digest
+    (``name@sha256:...``) names no tag at all.
     """
-    return bool(tag) and not tag.startswith("sha256:")
+    if not repo or "@" in repo:
+        return None
+    _, _, last_segment = repo.rpartition("/")
+    _, separator, tag = last_segment.partition(":")
+    return tag if separator and tag else _DEFAULT_IMAGE_TAG
+
+
+def _release_url(container: dict[str, Any]) -> str | None:
+    """Return a link to the image's source, from its OCI ``image.source`` label.
+
+    The label is written by whoever built the image, so only http(s) URLs are
+    passed on: anything else would still become a clickable link in the
+    frontend. A GitHub repository links straight to its releases page.
+    """
+    source = ((container.get("labels") or {}).get(_IMAGE_SOURCE_LABEL) or "").strip()
+    parts = urlsplit(source)
+    if parts.scheme not in {"http", "https"} or not parts.netloc:
+        return None
+    path = parts.path.strip("/").removesuffix(".git")
+    if parts.netloc == "github.com" and path.count("/") == 1:
+        return f"https://github.com/{path}/releases"
+    return source
 
 
 def _find_container(coordinator: MOSDataUpdateCoordinator, name: str) -> dict[str, Any] | None:
@@ -82,28 +119,32 @@ class MOSDockerContainerUpdateEntity(UpdateEntity, MOSEntity):
         # The Updates page lists the title, not the entity name.
         self._attr_title = name
 
-    @property
-    def installed_version(self) -> str | None:
-        """Return the currently installed image tag."""
+    def _container(self) -> dict[str, Any] | None:
+        """Return this container's payload, or None while there is no current one."""
         if not self.coordinator.last_update_success:
             return None
-        container = _find_container(self.coordinator, self._container_name)
+        return _find_container(self.coordinator, self._container_name)
+
+    @property
+    def installed_version(self) -> str | None:
+        """Return the installed image: its tag or short digest, else the tag the container was created from."""
+        container = self._container()
         if container is None:
             return None
-        return container.get("local") or _INSTALLED_VERSION_UNKNOWN
+        return (
+            _display_version(container.get("local")) or _image_tag(container.get("repo")) or _INSTALLED_VERSION_UNKNOWN
+        )
 
     @property
     def latest_version(self) -> str | None:
-        """Return the pending version: the remote tag when it is real and differs from the local one, else the marker."""
-        if not self.coordinator.last_update_success:
-            return None
-        container = _find_container(self.coordinator, self._container_name)
+        """Return the pending version: the remote tag or short digest when it differs, else the marker."""
+        container = self._container()
         if container is None:
             return None
         update_available = container.get("update_available")
         if update_available is True:
-            remote = container.get("remote")
-            if _is_real_tag(remote) and remote != container.get("local"):
+            remote = _display_version(container.get("remote"))
+            if remote and remote != self.installed_version:
                 return remote
             return _VERSION_UPDATE_AVAILABLE
         if update_available is False:
@@ -111,11 +152,24 @@ class MOSDockerContainerUpdateEntity(UpdateEntity, MOSEntity):
         return None
 
     @property
+    def release_url(self) -> str | None:
+        """Return a link to the image's source or releases page, when the image declares one."""
+        container = self._container()
+        return _release_url(container) if container is not None else None
+
+    def version_is_newer(self, latest_version: str, installed_version: str) -> bool:
+        """Return whether MOS reports an update, since tags and digests have no order to compare.
+
+        Home Assistant's default compares the two as version numbers, which
+        reads an all-digit short digest as a number and can hide a real update.
+        """
+        container = self._container()
+        return container is not None and container.get("update_available") is True
+
+    @property
     def entity_picture(self) -> str | None:
         """Return the container's icon URL, so the Updates page shows it."""
-        if not self.coordinator.last_update_success:
-            return None
-        container = _find_container(self.coordinator, self._container_name)
+        container = self._container()
         if container is None:
             return None
         return self._proxied_picture(container.get("icon_url"))
