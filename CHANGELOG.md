@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/anym001/ha-mos/compare/v0.4.1...v0.4.2) (2026-12-17)
+
+
+### Features
+
+* **update:** add an option to switch update entities off ([62f6520](https://github.com/anym001/ha-mos/commit/62f6520aebc988b44843b0e789a1f87d96630a7d))
+
 ## [0.4.1](https://github.com/anym001/ha-mos/compare/v0.4.0...v0.4.1) (2026-12-16)
 
 
