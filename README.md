@@ -85,6 +85,7 @@ Click **Configure** on the integration to change these anytime — the integrati
 
 - **Update interval** — 30–3600 seconds between polls, 30 by default. Use the low end to track container/VM state closely; 5–30 minutes is plenty for slow-moving values like disk temperature or pool usage. Switches apply immediately, without waiting for the next poll.
 - **Categories** — disks, pools, services, LXC, Docker, Compose stacks, VMs, hardware sensors, UPS. Each toggles independently and is on by default; a disabled category isn't fetched at all. System info and health (CPU, memory, swap) are always on.
+- **Update entities** — on by default. Switch them off to keep pending Docker and Compose updates out of Home Assistant's Updates page; the update-available sensors and the card's update badge still report them, but nothing can be installed from Home Assistant then.
 
 Every container and stack carries a CPU and a memory sensor. They change on every poll, so with many containers consider excluding them from the [`recorder`](https://www.home-assistant.io/integrations/recorder/). On a MOS server old enough that usage does not come with the container list, each running container also costs one request per poll — disabling a container's two usage sensors on its device page stops those requests for it.
 

@@ -19,6 +19,7 @@ from custom_components.mos.const import (
     CONF_ENABLE_POOLS,
     CONF_ENABLE_SENSORS,
     CONF_ENABLE_SERVICES,
+    CONF_ENABLE_UPDATE_ENTITIES,
     CONF_ENABLE_VM,
     DEFAULT_ENABLE_COMPOSE,
     DEFAULT_ENABLE_DISKS,
@@ -28,6 +29,7 @@ from custom_components.mos.const import (
     DEFAULT_ENABLE_POOLS,
     DEFAULT_ENABLE_SENSORS,
     DEFAULT_ENABLE_SERVICES,
+    DEFAULT_ENABLE_UPDATE_ENTITIES,
     DEFAULT_ENABLE_VM,
     DEFAULT_SCAN_INTERVAL,
     MAX_SCAN_INTERVAL,
@@ -86,6 +88,10 @@ def get_options_schema(defaults: Mapping[str, Any] | None = None) -> vol.Schema:
             vol.Optional(
                 CONF_ENABLE_COMPOSE,
                 default=defaults.get(CONF_ENABLE_COMPOSE, DEFAULT_ENABLE_COMPOSE),
+            ): selector.BooleanSelector(),
+            vol.Optional(
+                CONF_ENABLE_UPDATE_ENTITIES,
+                default=defaults.get(CONF_ENABLE_UPDATE_ENTITIES, DEFAULT_ENABLE_UPDATE_ENTITIES),
             ): selector.BooleanSelector(),
             vol.Optional(
                 CONF_ENABLE_VM,

@@ -73,6 +73,7 @@
           "enable_lxc": "Enable LXC containers",
           "enable_docker": "Enable Docker containers",
           "enable_compose": "Enable Compose stacks",
+          "enable_update_entities": "Enable update entities",
           "enable_vm": "Enable VMs",
           "enable_sensors": "Enable hardware sensors",
           "enable_nut": "Enable UPS"
@@ -85,6 +86,7 @@
           "enable_lxc": "Create entities for each LXC container.",
           "enable_docker": "Create entities for each Docker container.",
           "enable_compose": "Create entities for each Docker Compose stack. A stack is one device covering all of its services; its member containers do not appear individually under Docker containers.",
+          "enable_update_entities": "Create an update entity for each Docker container and Compose stack, which lists pending updates on the Updates page and installs them. When off, the update-available sensors and the card's update badge still report them.",
           "enable_vm": "Create entities for each VM.",
           "enable_sensors": "Create entities for hardware readings (fans, temperatures, voltages, ...).",
           "enable_nut": "Create entities for the UPS MOS monitors via Network UPS Tools."
