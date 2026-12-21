@@ -41,18 +41,25 @@ jobs:
           version: "0.9.3"
 
       - name: Install the newest Home Assistant test harness
+        id: harness
         env:
           # Unpinned on purpose: the newest release is what this job exists to try.
           VIRTUAL_ENV: ${{ github.workspace }}/.venv-latest
         run: |
           uv venv "$VIRTUAL_ENV" --python 3.14
           uv pip install pytest-homeassistant-custom-component
+          # Core pins transitive packages (habluetooth, …) only in package_constraints.txt; without it
+          # they float past the versions the harness patches and every test errors at setup.
+          CONSTRAINTS=$(.venv-latest/bin/python -c "import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / 'package_constraints.txt')")
+          uv pip install --constraint "$CONSTRAINTS" pytest-homeassistant-custom-component
+          echo "constraints=${CONSTRAINTS}" >> "$GITHUB_OUTPUT"
 
       # The harness ships core only; packages the manifest's dependencies need
       # (frontend's home-assistant-frontend) are read from their own manifests.
       - name: Install what the integration's dependencies require
         env:
           VIRTUAL_ENV: ${{ github.workspace }}/.venv-latest
+          CONSTRAINTS: ${{ steps.harness.outputs.constraints }}
         run: |
           REQUIREMENTS=$(.venv-latest/bin/python - <<'PY'
           import importlib.util, json, pathlib
@@ -66,7 +73,7 @@ jobs:
           echo "Installing: ${REQUIREMENTS:-nothing}"
           if [ -n "$REQUIREMENTS" ]; then
             # shellcheck disable=SC2086 # one requirement per word
-            uv pip install $REQUIREMENTS
+            uv pip install --constraint "$CONSTRAINTS" $REQUIREMENTS
           fi
 
       - name: Report the version under test
