@@ -9,36 +9,29 @@
 
 Home Assistant integration for a [MOS](https://mos-official.net/) server: monitors the system, its storage, containers and VMs — and lets you start and stop them.
 
+| Server overview                                                                                                                                                                                        | Device list                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| <img src="https://raw.githubusercontent.com/anym001/ha-mos/HEAD/frontend/assets/overview-card-light.png" width="400" alt="Overview card with load, guests, storage, UPS and services of a MOS server"> | <img src="https://raw.githubusercontent.com/anym001/ha-mos/HEAD/frontend/assets/containers-light.png" width="400" alt="Card listing Docker containers and Compose stacks with start and stop buttons"> |
+
+_Both dashboard cards ship with the integration, each with a light and a dark look._
+
+## Features
+
+- **Dashboard cards included** — a server overview and a device list, nothing extra to install
+- **System** — CPU, memory, temperatures, fans, voltages and service status
+- **Storage** — usage and health of every pool, SMART warnings and power state of every disk
+- **Docker, Compose stacks, LXC and VMs** — state and resource use, plus a switch to start and stop each one
+- **Updates** — pending Docker and Compose updates appear on Home Assistant's Updates page and install from there
+- **UPS** — status, load, battery and voltage
+- **Easy setup** — configured entirely through the UI, no YAML
+- **Only what you want** — every category can be turned off, and your API token's permissions are respected
+
+What each of these covers in detail is listed under [Entities](#entities).
+
 ## Prerequisites
 
 - MOS **0.5.1-beta** or later recommended — older versions work, but from 0.5.1-beta on the integration can see up front what a restricted token is allowed to read
 - Create an [API token](https://docs.mos-official.net/docs/API/MOS-API-Overview)
-
-## Features
-
-- **Easy setup** — configured entirely through the UI, no YAML
-- **System monitoring** — version, build, kernel, architecture, CPU, live CPU load/temperature, memory and swap, plus how much RAM Docker, LXC, VMs and the cache each hold
-- **Storage** — usage, free/used/total space, health and scrub/balance/parity status per pool; power/temperature status, SMART warnings, model, size, usage and space per disk
-- **Services** — Docker, VM, SSH, Samba, NFS, Tailscale and Netbird status
-- **LXC, Docker and VMs** — per-item CPU/memory, state, versions, update-available, autostart, plus a switch to start/stop it, and the server's own icon as the state sensor's picture — served through Home Assistant, so it shows on any dashboard, not only one opened on the local network; Docker containers also get a web link, image metadata and the group they are sorted into in MOS, with its icon or picture (`group`, `group_id`, `group_index`, `group_icon`, `group_picture` on the state sensor), plus a health sensor, and an update entity that installs the pending update from Home Assistant's own Updates page
-- **Docker Compose stacks** — one device per stack, not per service: running state, how many of its containers are up out of how many, the images they run, a health flag that trips when any one service fails its healthcheck, the CPU and memory its services use together, update-available, autostart, a web link, a switch that starts or stops the whole stack, and an update entity that installs the pending update from Home Assistant's own Updates page. MOS offers no per-service action, so neither does this.
-- **Hardware sensors** — fan speed/percentage, temperature and voltage readings, one entity per reading
-- **UPS** — on its own device: status, load, battery and voltage readings, plus one binary sensor per NUT status flag; created once a UPS answers, so a server without one gets none
-- **Token permissions respected** — every write action checks your API token's scope first
-- **Selective categories** — every category can be turned off entirely
-
-Entities are spread across four platforms:
-
-- **`sensor`** — system info and health, pool usage and space, disk power/temperature/model/size, LXC/Docker/VM resources and state, Compose stack state and container counts, server-wide counters per guest kind, hardware sensors, UPS readings
-- **`binary_sensor`** — service status, pool health and maintenance operations, disk SMART, container/VM state, Docker container and Compose stack health, Compose stack update/autostart, UPS power/battery flags
-- **`switch`** — LXC container, Docker container, Compose stack and VM power
-- **`update`** — Docker container and Compose stack updates, with an install button that upgrades them on the MOS server from Home Assistant's Updates page
-
-Disks, pools, LXC/Docker containers, Compose stacks, VMs and the UPS each get their **own device**, linked to the server device, so you can enable or disable one of them from its device page instead of hunting through a single long entity list. They follow your server: a container you delete in MOS takes its entities with it, and a new one appears on its own within a poll or two.
-
-**A disk in a btrfs pool spanning several disks shows the whole pool's space**, not its own share — MOS reports every member that way. Don't add those disks up; read the pool's sensors instead. The pool's usage sensor names its btrfs profile in `raid_level` and its disks in `member_disk_serials`.
-
-**Entities only appear for what your MOS version can answer.** Each MOS release adds endpoints, and the integration asks for all of them. A server that doesn't have one yet says so, which counts as an answer rather than a failure: those entities are left out, the log names them once, and nothing else is affected. The request goes out on every poll anyway, so after a MOS update the matching entities appear on their own within a poll or two — no version numbers to look up, nothing to reload. Switch the category off in the options if you would rather it stopped asking.
 
 ## Companion Card
 
@@ -89,6 +82,35 @@ Click **Configure** on the integration to change these anytime — the integrati
 
 Every container and stack carries a CPU and a memory sensor. They change on every poll, so with many containers consider excluding them from the [`recorder`](https://www.home-assistant.io/integrations/recorder/). On a MOS server old enough that usage does not come with the container list, each running container also costs one request per poll — disabling a container's two usage sensors on its device page stops those requests for it.
 
+## Entities
+
+- **System monitoring** — version, build, kernel, architecture, CPU, live CPU load/temperature, memory and swap, plus how much RAM Docker, LXC, VMs and the cache each hold
+- **Storage** — usage, free/used/total space, health and scrub/balance/parity status per pool; power/temperature status, SMART warnings, model, size, usage and space per disk
+- **Services** — Docker, VM, SSH, Samba, NFS, Tailscale and Netbird status
+- **LXC, Docker and VMs** — per-item CPU/memory, state, versions, update-available, autostart, plus a switch to start/stop it
+  - The server's own icon is the state sensor's picture — served through Home Assistant, so it shows on any dashboard, not only one opened on the local network
+  - Docker containers also get a web link, image metadata, a health sensor, and an update entity that installs the pending update from Home Assistant's own Updates page
+  - Docker containers also carry the group they are sorted into in MOS, with its icon or picture (`group`, `group_id`, `group_index`, `group_icon`, `group_picture` on the state sensor)
+- **Docker Compose stacks** — one device per stack, not per service: running state, how many of its containers are up out of how many, the images they run, the CPU and memory its services use together, update-available, autostart, a web link
+  - A health flag trips when any one service fails its healthcheck
+  - A switch starts or stops the whole stack, and an update entity installs the pending update from Home Assistant's own Updates page. MOS offers no per-service action, so neither does this.
+- **Hardware sensors** — fan speed/percentage, temperature and voltage readings, one entity per reading
+- **UPS** — on its own device: status, load, battery and voltage readings, plus one binary sensor per NUT status flag; created once a UPS answers, so a server without one gets none
+- **Token permissions respected** — every write action checks your API token's scope first
+
+Entities are spread across four platforms:
+
+- **`sensor`** — system info and health, pool usage and space, disk power/temperature/model/size, LXC/Docker/VM resources and state, Compose stack state and container counts, server-wide counters per guest kind, hardware sensors, UPS readings
+- **`binary_sensor`** — service status, pool health and maintenance operations, disk SMART, container/VM state, Docker container and Compose stack health, Compose stack update/autostart, UPS power/battery flags
+- **`switch`** — LXC container, Docker container, Compose stack and VM power
+- **`update`** — Docker container and Compose stack updates, with an install button that upgrades them on the MOS server from Home Assistant's Updates page
+
+Disks, pools, LXC/Docker containers, Compose stacks, VMs and the UPS each get their **own device**, linked to the server device, so you can enable or disable one of them from its device page instead of hunting through a single long entity list. They follow your server: a container you delete in MOS takes its entities with it, and a new one appears on its own within a poll or two.
+
+**A disk in a btrfs pool spanning several disks shows the whole pool's space**, not its own share — MOS reports every member that way. Don't add those disks up; read the pool's sensors instead. The pool's usage sensor names its btrfs profile in `raid_level` and its disks in `member_disk_serials`.
+
+**Entities only appear for what your MOS version can answer.** Each MOS release adds endpoints, and the integration asks for all of them. A server that doesn't have one yet says so, which counts as an answer rather than a failure: those entities are left out, the log names them once, and nothing else is affected. The request goes out on every poll anyway, so after a MOS update the matching entities appear on their own within a poll or two — no version numbers to look up, nothing to reload. Switch the category off in the options if you would rather it stopped asking.
+
 ## Security
 
 **Give the token only the access it needs.** MOS tokens come in three modes. **Full** grants far more than this integration touches. **Read-only** blocks writes. **Custom** sets the level per resource and is the best fit:
@@ -104,7 +126,7 @@ Every container and stack carries a CPU and a memory sensor. They change on ever
 | `vm`     | `read` or `write` | VM entities — `write` only for the power switch                                   |
 | `nut`    | `read`            | UPS entities, if the category is enabled                                          |
 
-A row can be missing on an older server: a resource only appears in this list once that MOS version has the matching endpoint. There is nothing to grant and nothing to fix then — the missing endpoint is handled as described [above](#features), and the row shows up in the token dialog once MOS is updated.
+A row can be missing on an older server: a resource only appears in this list once that MOS version has the matching endpoint. There is nothing to grant and nothing to fix then — the missing endpoint is handled as described [above](#entities), and the row shows up in the token dialog once MOS is updated.
 
 Everything else stays at `none` — `auth`, `iscsi`, `users`, `shares`, `cron`, `terminal`. `auth` included: MOS lets a token read its own permission scope whatever its `auth` level says. Entities are only created for what the token can read, so a narrow token costs nothing beyond the categories you left out; `mos` or `system` at `none` leaves nothing to show at all.
 
