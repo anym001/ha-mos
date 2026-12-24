@@ -1,13 +1,11 @@
-# MOS NAS
+# <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/anym001/ha-mos/HEAD/custom_components/mos/brand/dark_icon.png"><img src="https://raw.githubusercontent.com/anym001/ha-mos/HEAD/custom_components/mos/brand/icon.png" alt="" width="42" height="42" align="top"></picture> MOS NAS
 
-[![GitHub Release][releases-shield]][releases]
-[![GitHub Activity][commits-shield]][commits]
-[![License][license-shield]](LICENSE)
+[![Tests](https://img.shields.io/github/actions/workflow/status/anym001/ha-mos/test.yml?label=Tests)](https://github.com/anym001/ha-mos/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/anym001/ha-mos?label=Release)](https://github.com/anym001/ha-mos/releases)
+[![HACS](https://img.shields.io/badge/HACS-Default-41BDF5?logo=homeassistantcommunitystore&logoColor=white)](https://github.com/hacs/integration)
 
-[![hacs][hacsbadge]][hacs]
-![Project Maintenance][maintenance-shield]
-
-Home Assistant integration for a [MOS](https://mos-official.net/) server: monitors the system, its storage, containers and VMs — and lets you start and stop them.
+**See and control your [MOS](https://mos-official.net/) server in Home Assistant.** The integration monitors the system, its storage, containers and VMs, and lets you start and stop them.
 
 | Server overview                                                                                                                                                                                        | Device list                                                                                                                                                                                            |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -17,32 +15,21 @@ _Both dashboard cards ship with the integration, each with a light and a dark lo
 
 ## Features
 
-- **Dashboard cards included** — a server overview and a device list, nothing extra to install
-- **System** — CPU, memory, temperatures, fans, voltages and service status
-- **Storage** — usage and health of every pool, SMART warnings and power state of every disk
-- **Docker, Compose stacks, LXC and VMs** — state and resource use, plus a switch to start and stop each one
-- **Updates** — pending Docker and Compose updates appear on Home Assistant's Updates page and install from there
-- **UPS** — status, load, battery and voltage
-- **Easy setup** — configured entirely through the UI, no YAML
-- **Only what you want** — every category can be turned off, and your API token's permissions are respected
+- **Dashboard cards included:** a server overview and a device list, nothing extra to install
+- **System:** CPU, memory, temperatures, fans, voltages and service status
+- **Storage:** usage and health of every pool, SMART warnings and power state of every disk
+- **Docker, Compose stacks, LXC and VMs:** state and resource use, plus a switch to start and stop each one
+- **Updates:** pending Docker and Compose updates appear on Home Assistant's Updates page and install from there
+- **UPS:** status, load, battery and voltage
+- **Easy setup:** configured entirely through the UI, no YAML
+- **Only what you want:** every category can be turned off, and your API token's permissions are respected
 
 What each of these covers in detail is listed under [Entities](#entities).
 
-## Prerequisites
+## Requirements
 
 - MOS **0.5.1-beta** or later recommended — older versions work, but from 0.5.1-beta on the integration can see up front what a restricted token is allowed to read
 - Create an [API token](https://docs.mos-official.net/docs/API/MOS-API-Overview)
-
-## Companion Card
-
-The [MOS NAS Card](https://github.com/anym001/ha-mos/blob/main/frontend/README.md) comes in two cards, both shipped with the integration:
-
-- **MOS NAS Card** (`custom:mos-card`) lists the devices this integration creates — Docker/LXC containers, Compose stacks, VMs, disks, storage pools and the UPS — one row each, with start/stop, links and the server's load above them. It follows the devices as they come and go.
-- **MOS NAS Overview** (`custom:mos-overview-card`) shows a server at a glance: load with its last hour, one tile per guest kind, the pools, the disks, the UPS and the services.
-
-Once MOS NAS is set up, add either card to any dashboard; both are in the card picker. There is nothing to download and no resource to add. Their options are documented in the [card's README](https://github.com/anym001/ha-mos/blob/main/frontend/README.md#configuration).
-
-**Installed the card separately before?** Remove **MOS NAS Card** in HACS, or — for a manual install — delete `mos-card.js` from `<config>/www/` and its entry under **Settings → Dashboards → Resources**. Otherwise the browser loads two copies, and Home Assistant shows a repair notice under **Settings → Repairs** until the old copy is gone.
 
 ## Installation
 
@@ -81,6 +68,17 @@ Click **Configure** on the integration to change these anytime — the integrati
 - **Update entities** — on by default. Switch them off to keep pending Docker and Compose updates out of Home Assistant's Updates page; the update-available sensors and the card's update badge still report them, but nothing can be installed from Home Assistant then.
 
 Every container and stack carries a CPU and a memory sensor. They change on every poll, so with many containers consider excluding them from the [`recorder`](https://www.home-assistant.io/integrations/recorder/). On a MOS server old enough that usage does not come with the container list, each running container also costs one request per poll — disabling a container's two usage sensors on its device page stops those requests for it.
+
+## Companion Card
+
+The [MOS NAS Card](https://github.com/anym001/ha-mos/blob/main/frontend/README.md) comes in two cards, both shipped with the integration:
+
+- **MOS NAS Card** (`custom:mos-card`) lists the devices this integration creates — Docker/LXC containers, Compose stacks, VMs, disks, storage pools and the UPS — one row each, with start/stop, links and the server's load above them. It follows the devices as they come and go.
+- **MOS NAS Overview** (`custom:mos-overview-card`) shows a server at a glance: load with its last hour, one tile per guest kind, the pools, the disks, the UPS and the services.
+
+Once MOS NAS is set up, add either card to any dashboard; both are in the card picker. There is nothing to download and no resource to add. Their options are documented in the [card's README](https://github.com/anym001/ha-mos/blob/main/frontend/README.md#configuration).
+
+**Installed the card separately before?** Remove **MOS NAS Card** in HACS, or — for a manual install — delete `mos-card.js` from `<config>/www/` and its entry under **Settings → Dashboards → Resources**. Otherwise the browser loads two copies, and Home Assistant shows a repair notice under **Settings → Repairs** until the old copy is gone.
 
 ## Entities
 
@@ -168,7 +166,7 @@ logger:
 
 ## Contributing
 
-Contributions are welcome — issues and pull requests alike. The repository ships a complete dev environment (Home Assistant, Python 3.14, all tooling):
+Bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Please report security issues privately, as described in [SECURITY.md](SECURITY.md). The repository ships a complete dev environment (Home Assistant, Python 3.14, all tooling):
 
 - **GitHub Codespaces:** **Code** → **Codespaces** → **Create codespace on main** — see [docs/development/CODESPACES.md](docs/development/CODESPACES.md)
 - **Locally:** open the repository in VS Code with the Dev Containers extension → **Reopen in Container**
@@ -180,20 +178,15 @@ Branching model, commit conventions and the release process are in [CONTRIBUTING
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE). You may use, change and share the integration.
 
-Maintained by [@anym001][user_profile].
+Copyright (C) 2026 anym001
 
-[commits-shield]: https://img.shields.io/github/commit-activity/y/anym001/ha-mos.svg?style=for-the-badge
-[commits]: https://github.com/anym001/ha-mos/commits/main
+---
+
+Built with [Claude Code](https://claude.com/claude-code)
+
 [config-flow-badge]: https://my.home-assistant.io/badges/config_flow_start.svg
 [config-flow-link]: https://my.home-assistant.io/redirect/config_flow_start/?domain=mos
 [hacs-repo-badge]: https://my.home-assistant.io/badges/hacs_repository.svg
 [hacs-repo-link]: https://my.home-assistant.io/redirect/hacs_repository/?owner=anym001&repository=ha-mos&category=integration
-[hacs]: https://github.com/hacs/integration
-[hacsbadge]: https://img.shields.io/badge/HACS-Default-orange.svg?style=for-the-badge
-[license-shield]: https://img.shields.io/github/license/anym001/ha-mos.svg?style=for-the-badge
-[maintenance-shield]: https://img.shields.io/badge/maintainer-%40anym001-blue.svg?style=for-the-badge
-[releases-shield]: https://img.shields.io/github/release/anym001/ha-mos.svg?style=for-the-badge
-[releases]: https://github.com/anym001/ha-mos/releases
-[user_profile]: https://github.com/anym001
