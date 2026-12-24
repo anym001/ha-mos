@@ -101,7 +101,7 @@ If a developer requests something that contradicts these instructions:
 
 1. **Agent Instructions** - How AI should write code (`.agents/instructions/`, `AGENTS.md`)
 2. **Developer Documentation** - Architecture and design decisions (`docs/development/`)
-3. **User Documentation** - Everything end users need lives in `README.md` (there is no `docs/user/`; the blueprint's placeholder guides were removed)
+3. **User Documentation** - Everything end users need lives in `README.md` (there is no `docs/user/`; the blueprint's placeholder guides were removed). Follow the [README style](https://github.com/anym001/.github/blob/HEAD/docs/readme-style.md); CI checks it.
 
 **AI Planning:** Use `.agents/scratch/` for temporary notes (never committed)
 
