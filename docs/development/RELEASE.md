@@ -188,10 +188,10 @@ In **Settings → Actions → General → Workflow permissions**, set:
 
 ### Recommended: Branch Protection for `main`
 
-In **Settings → Branches → Add branch ruleset** (or classic protection rule for `main`):
+Set it up as described in the shared [checklist for repositories](https://github.com/anym001/.github/blob/HEAD/docs/new-repository.md#branch-protection), with these settings for `main`:
 
 - **Require a pull request before merging** — prevents direct pushes
-- **Require status checks to pass** — add `Ruff`, `Hassfest validation`, `HACS validation` and `Card` as required checks
+- **Require status checks to pass** — add `Ruff`, `Hassfest validation`, `HACS validation`, `pytest` and `Card` as required checks
 - This ensures the release PR can only be merged when CI is green, giving you a reliable safety net
 
 With required status checks in place, a release PR with failing CI simply cannot be merged accidentally.
