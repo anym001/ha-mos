@@ -1,17 +1,8 @@
 # Contribution guidelines
 
-Contributing to this project should be as easy and transparent as possible, whether it's:
+Bug reports, ideas and pull requests are welcome. For a bug or an idea, [open an issue](../../issues/new/choose) and fill in the form. Report security issues privately, as described in [SECURITY.md](SECURITY.md).
 
-- Reporting a bug
-- Discussing the current state of the code
-- Submitting a fix
-- Proposing new features
-
-## GitHub is used for everything
-
-GitHub is used to host code, to track issues and feature requests, as well as accept pull requests.
-
-Pull requests are the best way to propose changes to the codebase.
+## Pull requests
 
 1. Create your branch from `main` (see [Branching model](#branching-model)).
 2. Run `script/setup/bootstrap` to install dependencies and pre-commit hooks.
@@ -52,7 +43,7 @@ feature/xyz ──PR──▶ main ──release-please──▶ Release (vX.Y.Z
 2. **Test locally** before opening the PR: `./script/develop` against your branch,
    `script/check`, `script/test`.
 3. **Open a PR against `main`.** CI (`Ruff`, `Hassfest validation`, `HACS validation`,
-   `pytest`) must be green; enable "Auto-merge". **Use "Rebase and merge"** — it is the
+   `pytest`, `Card`) must be green; enable "Auto-merge". **Use "Rebase and merge"** — it is the
    only method enabled on this repository. Every commit is replayed onto `main`
    individually, so **each commit subject** has to be a
    [Conventional Commit](https://www.conventionalcommits.org/)
@@ -86,28 +77,8 @@ vX.Y.Z-beta.N`, then `gh release create vX.Y.Z-beta.N --prerelease
 The `Lint` and `Validate` workflows run on `push` and `pull_request` for
 `main`, so every PR is gated the same way.
 
-### Setting up branch protection (one-time)
-
-GitHub → **Settings → Rules → Rulesets → New branch ruleset** (the newer Rulesets
-system, not "classic").
-
-1. **Ruleset name:** `protected-branches`
-2. **Enforcement status:** `Active`
-3. **Bypass list:** leave empty (a bypass would undermine the protection for
-   yourself; in an emergency, temporarily set the ruleset to `Disabled`).
-4. **Target branches → Add target:** `Include default branch` (= `main`).
-5. **Branch rules** (check boxes):
-   - ✅ **Restrict deletions**
-   - ✅ **Block force pushes**
-   - ✅ **Require a pull request before merging**
-     - **Required approvals: `0`** ⚠️ — as a solo maintainer you cannot review
-       your own PR; setting ≥1 would block you. The PR requirement and status
-       checks still apply at 0, and auto-merge works.
-   - ✅ **Require status checks to pass**
-     - ✅ **Require branches to be up to date before merging**
-     - Add these checks: `Ruff`, `Hassfest validation`, `HACS validation`.
-6. **Save changes**, then enable **Settings → General → Pull Requests → "Allow
-   auto-merge"**. Click "Enable auto-merge" per PR.
+The settings on GitHub that enforce this are described in
+[`docs/development/RELEASE.md`](docs/development/RELEASE.md).
 
 ## Keeping in sync with the blueprint
 
@@ -140,7 +111,7 @@ integration doesn't have (service actions, repairs) stay deleted.
 `workflows: write` and `metadata: read`. Without it the run still syncs
 everything else and skips only `.github/workflows/*`.
 
-To inspect or adopt something outside the weekly PR:
+To inspect or adopt something without a sync:
 
 ```shell
 ./script/compare-blueprint          # full diff of scaffolding paths vs. blueprint/main
@@ -149,29 +120,6 @@ git checkout blueprint/main -- <path>   # take a single file back from the bluep
 ```
 
 The helper adds a read-only `blueprint` remote in local git config only.
-
-## Any contributions you make will be under the MIT Software License
-
-In short, when you submit code changes, your submissions are understood to be under the same [MIT License](http://choosealicense.com/licenses/mit/) that covers the project. Feel free to contact the maintainers if that's a concern.
-
-## Report bugs using GitHub's [issues](../../issues)
-
-GitHub issues are used to track public bugs.
-Report a bug by [opening a new issue](../../issues/new/choose); it's that easy!
-
-## Write bug reports with detail, background, and sample code
-
-**Great Bug Reports** tend to have:
-
-- A quick summary and/or background
-- Steps to reproduce
-  - Be specific!
-  - Give sample code if you can.
-- What you expected would happen
-- What actually happens
-- Notes (possibly including why you think this might be happening, or stuff you tried that didn't work)
-
-People _love_ thorough bug reports. I'm not even kidding.
 
 ## Use a Consistent Coding Style
 
@@ -232,4 +180,4 @@ A change to the card in `frontend/` is checked there with `npm run check`. The b
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under its MIT License.
+By contributing, you agree that your contributions will be licensed under its [MIT License](LICENSE).
