@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.3](https://github.com/anym001/ha-mos/compare/v0.4.2...v0.4.3) (2027-01-01)
+
+
+### Features
+
+* **entity:** show the serial number on each disk device ([5e28eca](https://github.com/anym001/ha-mos/commit/5e28eca0c2c2c0379f0ac3a8d37d1a008bfbc0ab))
+
+
+### Bug Fixes
+
+* **diagnostics:** redact disk serials in the pool data ([4463f06](https://github.com/anym001/ha-mos/commit/4463f06b343faba264ccf515f16bc4909854bb4a))
+
 ## [0.4.2](https://github.com/anym001/ha-mos/compare/v0.4.1...v0.4.2) (2026-12-17)
 
 
