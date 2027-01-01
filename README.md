@@ -105,7 +105,7 @@ Entities are spread across four platforms:
 
 Disks, pools, LXC/Docker containers, Compose stacks, VMs and the UPS each get their **own device**, linked to the server device, so you can enable or disable one of them from its device page instead of hunting through a single long entity list. They follow your server: a container you delete in MOS takes its entities with it, and a new one appears on its own within a poll or two.
 
-**A disk in a btrfs pool spanning several disks shows the whole pool's space**, not its own share — MOS reports every member that way. Don't add those disks up; read the pool's sensors instead. The pool's usage sensor names its btrfs profile in `raid_level` and its disks in `member_disk_serials`.
+**A disk in a btrfs pool spanning several disks shows the whole pool's space**, not its own share — MOS reports every member that way. Don't add those disks up; read the pool's sensors instead. The pool's usage sensor names its btrfs profile in `raid_level` and its disks in `member_disk_serials`, the serial numbers shown on the disks' device pages.
 
 **Entities only appear for what your MOS version can answer.** Each MOS release adds endpoints, and the integration asks for all of them. A server that doesn't have one yet says so, which counts as an answer rather than a failure: those entities are left out, the log names them once, and nothing else is affected. The request goes out on every poll anyway, so after a MOS update the matching entities appear on their own within a poll or two — no version numbers to look up, nothing to reload. Switch the category off in the options if you would rather it stopped asking.
 
