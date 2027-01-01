@@ -34,6 +34,7 @@ import { HistoryLoader } from './history-loader';
 import type { HistoryMap } from './history-loader';
 import { gaugePercent, severityFor } from './gauge';
 import {
+  formatNumber,
   formatUpsState,
   readableState,
   renderChip,
@@ -328,7 +329,7 @@ export class MosOverviewCard extends LitElement {
         ? nothing
         : html`<span class="chip" title=${localize('metrics.cpu')}
             >${renderGauge(gaugePercent(String(summary.cpu)) ?? 0, 'mini-gauge')}<span class="figure"
-              >${this.formatNumber(summary.cpu)}<span class="unit">%</span></span
+              >${formatNumber(this.hass, summary.cpu)}<span class="unit">%</span></span
             ></span
           >`;
 
@@ -499,13 +500,6 @@ export class MosOverviewCard extends LitElement {
         `;
       })}
     `;
-  }
-
-  /** A sum as Home Assistant would print a number in the user's locale. */
-  private formatNumber(value: number): string {
-    return new Intl.NumberFormat(this.hass?.locale?.language, { maximumFractionDigits: value < 10 ? 2 : 1 }).format(
-      value,
-    );
   }
 
   private navigate(path?: string): void {

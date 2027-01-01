@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { HISTORY_WINDOW_MS, appendSample, parseHistory, sparklinePath } from '../src/history';
+import { HISTORY_WINDOW_MS, appendSample, parseHistory, peakOf, sparklinePath } from '../src/history';
 import type { Sample } from '../src/history';
 
 const NOW = 1_800_000_000_000;
@@ -65,7 +65,53 @@ describe('appendSample', () => {
   });
 });
 
+describe('a longer window', () => {
+  const windowMs = 3 * HISTORY_WINDOW_MS;
+  const old: Sample = [NOW - 2 * HISTORY_WINDOW_MS, 40];
+
+  it('keeps what the default window would have dropped', () => {
+    expect(appendSample([old], NOW, '9', NOW, windowMs)).toEqual([old, [NOW, 9]]);
+  });
+
+  it('places readings along the whole window', () => {
+    expect(sparklinePath([old], NOW, 90, 100, { windowMs })).toBe('M30.0,60.0L90.0,60.0');
+  });
+});
+
+describe('peakOf', () => {
+  it('is the highest reading in the window', () => {
+    expect(
+      peakOf(
+        [
+          [NOW - 30, 2],
+          [NOW - 20, 9],
+          [NOW - 10, 4],
+        ],
+        NOW,
+      ),
+    ).toBe(9);
+  });
+
+  it('counts the reading that still held when the window opened, but none before it', () => {
+    const before: Sample[] = [
+      [NOW - 3 * HISTORY_WINDOW_MS, 99],
+      [NOW - 2 * HISTORY_WINDOW_MS, 7],
+      [NOW - 10, 4],
+    ];
+
+    expect(peakOf(before, NOW)).toBe(7);
+  });
+
+  it('has none without readings', () => {
+    expect(peakOf([], NOW)).toBeUndefined();
+  });
+});
+
 describe('sparklinePath', () => {
+  it('scales to the top it is given', () => {
+    expect(sparklinePath([[NOW - HISTORY_WINDOW_MS, 5]], NOW, 100, 28, { top: 10 })).toBe('M0.0,14.0L100.0,14.0');
+  });
+
   it('needs two points to draw a line', () => {
     expect(sparklinePath([], NOW, 100, 28)).toBeUndefined();
     expect(sparklinePath([[NOW, 50]], NOW, 100, 28)).toBeUndefined();
