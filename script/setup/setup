@@ -83,7 +83,6 @@ ensure_command_alias "httpie" "http"
 ensure_command_alias "ipython" "ipython3"
 ensure_command_alias "miller" "mlr"
 ensure_command_alias "ripgrep" "rg"
-ensure_workspace_binary_link "copilot"
 ensure_workspace_binary_link "pyright"
 
 activate_venv
