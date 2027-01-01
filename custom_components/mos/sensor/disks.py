@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from custom_components.mos.const import MOSDeviceKind
+from custom_components.mos.data import MOSDeviceHardware
 from custom_components.mos.entity import MOSEntity
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import PERCENTAGE, UnitOfInformation, UnitOfTemperature
@@ -242,6 +243,7 @@ class MOSDiskSensor(SensorEntity, MOSEntity):
             unique_id=f"{entry_id}_disk_{serial}_{entity_description.key}",
             container_device=(f"disk_{serial}", f"Disk {disk.get('name') or serial}"),
             device_kind=MOSDeviceKind.DISK,
+            device_hardware=MOSDeviceHardware(manufacturer="MOS", serial_number=serial),
         )
 
     @property
