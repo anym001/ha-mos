@@ -15,7 +15,7 @@ _Both dashboard cards ship with the integration, each with a light and a dark lo
 
 ## Features
 
-- **Dashboard cards included:** a server overview and a device list, nothing extra to install
+- **Dashboard cards included:** a server overview, a device list and a detail view, nothing extra to install
 - **System:** CPU, memory, temperatures, fans, voltages and service status
 - **Storage:** usage and health of every pool, SMART warnings and power state of every disk
 - **Docker, Compose stacks, LXC and VMs:** state and resource use, plus a switch to start and stop each one
@@ -71,12 +71,13 @@ Every container and stack carries a CPU and a memory sensor. They change on ever
 
 ## Companion Card
 
-The [MOS NAS Card](https://github.com/anym001/ha-mos/blob/main/frontend/README.md) comes in two cards, both shipped with the integration:
+The [MOS NAS Card](https://github.com/anym001/ha-mos/blob/main/frontend/README.md) comes in three cards, all shipped with the integration:
 
 - **MOS NAS Card** (`custom:mos-card`) lists the devices this integration creates — Docker/LXC containers, Compose stacks, VMs, disks, storage pools and the UPS — one row each, with start/stop, links and the server's load above them. It follows the devices as they come and go.
 - **MOS NAS Overview** (`custom:mos-overview-card`) shows a server at a glance: load with its last hour, one tile per guest kind, the pools, the disks, the UPS and the services.
+- **MOS NAS Detail** (`custom:mos-detail-card`) shows a single container, stack or VM in full: CPU and memory with their history, image and version, start/stop and a button for a waiting update. It also fits a popup opened from the device list.
 
-Once MOS NAS is set up, add either card to any dashboard; both are in the card picker. There is nothing to download and no resource to add. Their options are documented in the [card's README](https://github.com/anym001/ha-mos/blob/main/frontend/README.md#configuration).
+Once MOS NAS is set up, add any of them to a dashboard; all are in the card picker. There is nothing to download and no resource to add. Their options are documented in the [card's README](https://github.com/anym001/ha-mos/blob/main/frontend/README.md#configuration).
 
 **Installed the card separately before?** Remove **MOS NAS Card** in HACS, or — for a manual install — delete `mos-card.js` from `<config>/www/` and its entry under **Settings → Dashboards → Resources**. Otherwise the browser loads two copies, and Home Assistant shows a repair notice under **Settings → Repairs** until the old copy is gone.
 

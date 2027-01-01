@@ -10,8 +10,8 @@
  * tested without a DOM.
  */
 import { MOS_DEVICE_KINDS, ROW_SORTS, SECONDARY_INFO_MODES, isMosDeviceKind } from './devices';
-import type { NameFilter } from './devices';
-import type { MosCardConfig, MosOverviewCardConfig } from './types';
+import type { MosDeviceKind, NameFilter } from './devices';
+import type { MosCardConfig, MosDetailCardConfig, MosOverviewCardConfig } from './types';
 import { localize } from './localize/localize';
 
 /**
@@ -261,4 +261,110 @@ export function normalizeOverviewConfig(config: MosOverviewCardConfig): MosOverv
   }
 
   return { ...OVERVIEW_DEFAULTS, ...config };
+}
+
+/** The longest course the detail card draws, in hours. */
+export const MAX_HISTORY_HOURS = 24;
+
+/** What the detail card does when the config says nothing. */
+export const DETAIL_DEFAULTS = {
+  show_identity: true,
+  show_stats: true,
+  show_history: true,
+  history_hours: 3,
+  show_status: true,
+  show_containers: true,
+  show_power_toggle: true,
+  confirm_stop: true,
+  show_update_button: true,
+} as const satisfies Partial<MosDetailCardConfig>;
+
+/** The detail card's switches, in the order its editor offers them. */
+export const DETAIL_TOGGLES = [
+  'show_identity',
+  'show_stats',
+  'show_history',
+  'show_status',
+  'show_containers',
+  'show_update_button',
+  'show_power_toggle',
+  'confirm_stop',
+] as const satisfies readonly (keyof typeof DETAIL_DEFAULTS)[];
+
+/** The detail card's options in the order its editor lists them, below the device. */
+export const DETAIL_EDITOR_FIELDS = [
+  'title',
+  'show_identity',
+  'show_stats',
+  'show_history',
+  'history_hours',
+  'show_status',
+  'show_containers',
+  'show_update_button',
+  'show_power_toggle',
+  'confirm_stop',
+  'tap_action',
+  'hold_action',
+  'double_tap_action',
+] as const;
+
+/** An option the detail card only reads while all of these switches are on. */
+const DETAIL_REQUIRES: Readonly<Record<string, readonly (typeof DETAIL_TOGGLES)[number][]>> = {
+  show_history: ['show_stats'],
+  history_hours: ['show_stats', 'show_history'],
+  confirm_stop: ['show_power_toggle'],
+  tap_action: ['show_identity'],
+  hold_action: ['show_identity'],
+  double_tap_action: ['show_identity'],
+};
+
+/** An option only some kinds have something to show for. */
+const DETAIL_KINDS: Readonly<Record<string, readonly MosDeviceKind[]>> = {
+  show_containers: ['compose_stack'],
+  show_update_button: ['docker_container', 'compose_stack'],
+};
+
+/**
+ * The detail card's options worth offering for a kind and the given form data.
+ *
+ * Without a kind — no device picked yet — nothing is left out on its account.
+ */
+export function visibleDetailFields(
+  kind: MosDeviceKind | undefined,
+  data: Readonly<Record<string, unknown>>,
+): string[] {
+  return DETAIL_EDITOR_FIELDS.filter((field) => {
+    const kinds = DETAIL_KINDS[field];
+    const parents = DETAIL_REQUIRES[field] ?? [];
+
+    return (
+      (!kind || !kinds || kinds.includes(kind)) &&
+      parents.every((parent) => (data[parent] ?? DETAIL_DEFAULTS[parent]) === true)
+    );
+  });
+}
+
+/** Check a detail config and fill in what it leaves out. */
+export function normalizeDetailConfig(config: MosDetailCardConfig): MosDetailCardConfig {
+  if (!config) {
+    throw new Error(localize('common.invalid_configuration'));
+  }
+
+  for (const option of DETAIL_TOGGLES) {
+    if (config[option] !== undefined && typeof config[option] !== 'boolean') {
+      throw new Error(`${localize('errors.not_a_boolean')}: ${option}`);
+    }
+  }
+
+  if (config.device_id && typeof config.device_id !== 'string') {
+    throw new Error(`${localize('errors.not_a_string')}: device_id`);
+  }
+
+  const hours = config.history_hours;
+
+  if (hours !== undefined && (typeof hours !== 'number' || !(hours >= 1 && hours <= MAX_HISTORY_HOURS))) {
+    throw new Error(`${localize('errors.bad_history_hours')}: ${hours}`);
+  }
+
+  return { ...DETAIL_DEFAULTS, tap_action: { action: 'more-info' }, ...config };
 }

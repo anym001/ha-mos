@@ -6,6 +6,7 @@ declare global {
   interface HTMLElementTagNameMap {
     'mos-card-editor': LovelaceCardEditor;
     'mos-overview-card-editor': LovelaceCardEditor;
+    'mos-detail-card-editor': LovelaceCardEditor;
   }
 }
 
@@ -233,4 +234,54 @@ export interface MosOverviewCardConfig extends LovelaceCardConfig {
    * `[[kind]]` is replaced with the kind's `model_id`. Omit for no tap.
    */
   navigation_path?: string;
+}
+
+/** The detail card: one guest with everything the integration knows about it. */
+export interface MosDetailCardConfig extends LovelaceCardConfig {
+  type: string;
+
+  /**
+   * Device id of the guest to show. A popup opened from the list card writes
+   * `'[[device_id]]'` here. Without one the card asks for it.
+   */
+  device_id?: string;
+
+  /** Shown in place of the device's own name. */
+  title?: string;
+
+  /** The icon, the name, the state and what the guest is made of. Default true. */
+  show_identity?: boolean;
+
+  /** CPU, memory and a stack's container count. Default true. */
+  show_stats?: boolean;
+
+  /** Draw the course of CPU and memory beside them. Default true. Needs `show_stats`. */
+  show_history?: boolean;
+
+  /** How many hours the course reaches back, 1 to 24. Default 3. */
+  history_hours?: number;
+
+  /** Faults, a waiting update and the autostart as badges. Default true. */
+  show_status?: boolean;
+
+  /** A Compose stack's containers and images. Default true. */
+  show_containers?: boolean;
+
+  /** The start/stop button. Default true. */
+  show_power_toggle?: boolean;
+
+  /** Ask before stopping. Default true. */
+  confirm_stop?: boolean;
+
+  /**
+   * A button that installs a waiting update, after asking. Default true. Needs
+   * the integration's update entities, which only Docker containers and Compose
+   * stacks have.
+   */
+  show_update_button?: boolean;
+
+  /** Actions on the icon and name. Default `more-info` on the state entity for a tap. */
+  tap_action?: ActionConfig;
+  hold_action?: ActionConfig;
+  double_tap_action?: ActionConfig;
 }

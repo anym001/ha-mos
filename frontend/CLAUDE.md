@@ -5,8 +5,8 @@ The card's instructions are in [`AGENTS.md`](AGENTS.md); the repository's
 
 ## Quick Reference
 
-- **Card types:** `custom:mos-card`, `custom:mos-overview-card`
-- **Main code:** `src/mos-card.ts`, `src/overview-card.ts`, device selection in `src/devices.ts`
+- **Card types:** `custom:mos-card`, `custom:mos-overview-card`, `custom:mos-detail-card`
+- **Main code:** `src/mos-card.ts`, `src/overview-card.ts`, `src/detail-card.ts`, device selection in `src/devices.ts`
 - **Technical docs:** [`../docs/development/CARD.md`](../docs/development/CARD.md)
 - **Validate:** `npm run check` in `frontend/` (lint + typecheck + test + lint:format + build)
 - **Careful:** a green `npm run build` is not a green type check — run `npm run typecheck`

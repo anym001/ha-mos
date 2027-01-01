@@ -15,10 +15,14 @@ frontend/src/
 ├── gauge.ts                     # Ring geometry and its fixed severity scale
 ├── history.ts                   # Sparkline readings: recorder answer, live samples, SVG path
 ├── history-loader.ts            # One recorder query per entity, continued from live states
-├── render.ts                    # States, figures, rings, chips and the server tiles, shared
+├── render.ts                    # States, figures, rings, chips, buttons and server tiles, shared
 ├── overview.ts                  # What the overview card condenses a server into
 ├── overview-card.ts             # The overview card element — custom:mos-overview-card
 ├── overview-editor.ts           # Its visual editor
+├── detail.ts                    # What the detail card reads off one guest
+├── detail-card.ts               # The detail card element — custom:mos-detail-card
+├── detail-editor.ts             # Its visual editor
+├── power.ts                     # Starting and stopping, and the wait for the answer
 ├── editor.ts                    # Visual editor — implements LovelaceCardEditor
 ├── types.ts                     # Card config interface
 ├── action-handler-directive.ts  # Lit directive: tap / hold / double-tap gestures
@@ -152,10 +156,11 @@ purpose — and picks up the rest from the other entities on the same device.
 A start or a stop is answered by the NAS, not by the click, so the button records the switch's
 state at the moment it was pressed and draws itself as waiting until something else arrives.
 `settledPending()` ends a wait as soon as the switch reports anything different — including
-unavailable, which is an answer of a kind — and `willUpdate` runs it before the render so the
-button never flickers through a frame of spinner it no longer needs.
+unavailable, which is an answer of a kind — and `willUpdate` runs it through `settle()` before the
+render so the button never flickers through a frame of spinner it no longer needs.
 
-`PendingTimers` ends a wait nobody answered after 20 seconds. It is separate from the map of
+`PowerControl` in `power.ts` holds both the map and the timers, for the list card and the detail
+card alike. `PendingTimers` ends a wait nobody answered after 20 seconds. It is separate from the map of
 waiting switches because the two fail differently: the map is state Lit has to see change, while a
 timeout is a side effect that has to be cancelled — on an answer, and on the card being torn down,
 which happens on every dashboard edit. A leaked timeout fires against a detached element.
@@ -210,6 +215,11 @@ subscription. The readings live on the element and survive a detach, so a card h
 again does not ask twice. Only percentages are drawn, on a fixed 0–100 scale: a sparkline scaled to
 its own minimum and maximum would turn noise into drama.
 
+The detail card deviates, because a single guest rarely leaves the bottom tenth of that scale. Its
+lines run from zero to the peak of the window and print that peak beside them, so the scale is
+stated rather than guessed. A percentage's scale never ends below 5 %, which keeps an idle guest's
+line flat.
+
 The design follows AzAel76's ha-mos-card-addons (MIT); nothing is imported from it.
 
 ### The overview card
@@ -224,6 +234,28 @@ server tiles, uptime and services, with their styles. `overview.ts` condenses a 
 plain values — per kind the counts, the summed guest CPU and the server's memory total for the
 kind; the disks as one line; the pools and the UPS as they are — and lists every entity it read,
 which is what the card's re-render check watches. The card only draws what comes out of it.
+
+### The detail card
+
+`custom:mos-detail-card` shows one guest in full, mostly inside a popup opened from a row. It is
+pointed at a device by `device_id`, and `model_id` decides what it draws. `resolveGuest()` in
+`detail.ts` reads the device's entities out of the registries into a `GuestDetail`, or says why
+there is none: the device is unknown, or of a kind the card does not show. Disks, pools, the UPS
+and the server get that notice.
+
+- The ring of the memory row is the guest's share of the server's installed memory, since none of
+  the guests reports a limit of its own. `shareOf()` compares the two in bytes.
+- The update button calls `update.install` after a confirmation. Without an `update` entity the
+  waiting update is a badge.
+- The configured actions sit on the header alone. On the whole card they would fire along with its
+  buttons and measurement rows.
+- The editor picks the device through Home Assistant's own device selector, filtered on the
+  integration and the four guest `model_id`s.
+
+The element's name and its main options are those of the detail card in AzAel76's
+ha-mos-card-addons, so a dashboard moves over without a rewrite. Options it does not know are
+ignored. Two bundles cannot register the same name: whichever loads first wins, so the other card
+has to be removed.
 
 ### Tones
 
@@ -348,8 +380,10 @@ What is covered is the files that hold logic rather than rendering:
   group headings sits here too.
 - `src/gauge.ts` and `src/history.ts` — the severity scale, the ring geometry, reading the
   recorder's answer, continuing it from live states and drawing it as a path.
+- `src/detail.ts` and `src/power.ts` — resolving one guest and its facts, the memory share and the
+  sparkline scale; what a start or stop calls, when it asks and how a wait ends.
 
-The last two exist because that logic used to sit on the component, where the only way to check it
+`rows.ts`, `gauge.ts` and `history.ts` exist because that logic used to sit on the component, where the only way to check it
 was to render a card against a live Home Assistant.
 
 What is deliberately not covered is the component. Rendering `mos-card` needs a DOM shim, a `hass`
@@ -417,7 +451,7 @@ the integration's own wording so the two read alike: Docker-Container, Compose-S
 LXC-Container, VMs, Festplatten, Speicherpools, USV, MOS-Server, and the du-form throughout.
 
 A key missing from one file falls back to English rather than showing a raw key, which makes a
-partial translation safe but easy to miss — add new keys to both files.
+partial translation safe but easy to miss — add new keys to both files. A test compares the two.
 
 To add a third language:
 

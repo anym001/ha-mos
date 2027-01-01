@@ -24,7 +24,8 @@
     "bad_max_rows": "'max_rows' muss eine ganze Zahl ab 1 sein",
     "bad_columns": "'columns' muss 1 oder 2 sein",
     "not_a_boolean": "Muss true oder false sein",
-    "not_a_string": "Muss Text sein"
+    "not_a_string": "Muss Text sein",
+    "bad_history_hours": "'history_hours' muss eine Zahl von 1 bis 24 sein"
   },
   "kinds": {
     "docker_container": "Docker-Container",
@@ -157,5 +158,47 @@
     "show_services": "Dienste anzeigen",
     "navigation_path": "Tippen auf eine Gast-Art öffnet",
     "navigation_path_hint": "Ein Dashboard-Pfad, zum Beispiel /mos/container. [[kind]] wird durch die Art ersetzt, etwa docker_container. Leer lassen für kein Tippen."
+  },
+  "detail": {
+    "no_device": "Wähle ein Gerät aus",
+    "not_found": "Gerät nicht gefunden",
+    "unsupported": "Diese Karte zeigt Docker-Container, Compose-Stacks, LXC-Container und VMs",
+    "window": "{hours} Std.",
+    "peak": "max. {value}",
+    "share_of_server": "{percent} vom Arbeitsspeicher des Servers",
+    "containers": "Container",
+    "images": "Images",
+    "image": "Image",
+    "version": "Version",
+    "network": "Netzwerk",
+    "autostart_on": "Autostart an",
+    "autostart_off": "Autostart aus",
+    "install": "Aktualisieren",
+    "installing": "Wird aktualisiert …",
+    "confirm_install": "{name} jetzt aktualisieren? Dabei kann es neu starten.",
+    "kind": {
+      "docker_container": "Docker-Container",
+      "compose_stack": "Compose-Stack",
+      "lxc_container": "LXC-Container",
+      "virtual_machine": "VM"
+    }
+  },
+  "detail_editor": {
+    "device_id": "Gerät",
+    "title": "Titel",
+    "title_hint": "Leer lassen für den Namen des Geräts.",
+    "show_identity": "Symbol, Name und Angaben anzeigen",
+    "show_stats": "Messwerte anzeigen",
+    "show_history": "Verlauf anzeigen",
+    "history_hours": "Verlauf in Stunden",
+    "show_status": "Status-Markierungen anzeigen",
+    "show_containers": "Container des Stacks anzeigen",
+    "show_update_button": "Update-Knopf anzeigen",
+    "show_update_button_hint": "Erscheint, solange ein Update bereitsteht, und fragt vor dem Installieren nach. Braucht die Update-Entitäten der Integration.",
+    "show_power_toggle": "Start/Stopp-Knopf anzeigen",
+    "confirm_stop": "Vor dem Stoppen nachfragen",
+    "tap_action": "Aktion bei Tippen",
+    "hold_action": "Aktion bei Gedrückthalten",
+    "double_tap_action": "Aktion bei Doppeltippen"
   }
 }

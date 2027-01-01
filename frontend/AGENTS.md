@@ -27,11 +27,13 @@ npm run lint:format   # prettier --check
 ### Primary files
 
 - `src/mos-card.ts` — main card implementation
+- `src/detail-card.ts` — the detail card for one guest; `src/detail.ts` holds its logic
 - `src/devices.ts` — device registry subscription, `model_id` filtering, per-kind facts
 - `src/editor.ts` — visual editor (`LovelaceCardEditor`)
 - `src/types.ts` — card config and type definitions
 - `src/config.ts` — defaults, validation and the editor's filter conversions, shared by both
 - `src/rows.ts` — tone, ordering, row capping and the pending power buttons
+- `src/power.ts` — starting and stopping a guest, shared by the list and the detail card
 - `src/action-handler-directive.ts` — tap/hold/double-tap directive
 - `src/localize/localize.ts` — localization helper
 - `src/localize/languages/de.json` and `src/localize/languages/en.json` — translation files
