@@ -1,5 +1,5 @@
 import resolve from '@rollup/plugin-node-resolve';
-import esbuild from 'rollup-plugin-esbuild';
+import typescript from '@rollup/plugin-typescript';
 import serve from 'rollup-plugin-serve';
 import json from '@rollup/plugin-json';
 
@@ -20,7 +20,7 @@ export default {
   },
   plugins: [
     resolve(),
-    esbuild({ target: 'es2022' }),
+    typescript(),
     json(),
     serve({
       contentBase: './dist',

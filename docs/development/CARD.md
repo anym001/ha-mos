@@ -309,7 +309,8 @@ config; Prettier picks up `frontend/.prettierrc.json` for those files either way
 > [!IMPORTANT]
 > A green `npm run build` is **not** a green type check. `@rollup/plugin-typescript` reports type
 > errors as warnings and still emits a bundle, so `npm run build` exits 0 on code that does not
-> type-check. `npm run typecheck` is the only command that fails on one.
+> type-check. `npm run typecheck` is the only command that fails on one. `npm start` uses the same plugin:
+> it prints the type error and keeps serving.
 
 Rollup and Terser both target ES2022. Do not lower those targets: Lit 3 uses native `class`
 syntax, and transpiling to ES5 produces `TypeError: Class constructor cannot be invoked without
