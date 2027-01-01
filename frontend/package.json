@@ -24,7 +24,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@rollup/plugin-commonjs": "^29.1.2",
     "@rollup/plugin-json": "^6.2.0",
     "@rollup/plugin-node-resolve": "^16.1.0",
     "@rollup/plugin-terser": "^1.1.0",
@@ -32,9 +31,6 @@
     "@typescript-eslint/eslint-plugin": "^8.79.0",
     "@typescript-eslint/parser": "^8.72.0",
     "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-import": "^2.32.0",
-    "eslint-plugin-prettier": "^5.5.7",
     "prettier": "^3.10.3",
     "rollup": "^5.2.1",
     "rollup-plugin-serve": "^3.0.2",
@@ -59,10 +55,5 @@
     "type": "git",
     "url": "git+https://github.com/anym001/ha-mos.git",
     "directory": "frontend"
-  },
-  "overrides": {
-    "eslint-plugin-import": {
-      "eslint": "$eslint"
-    }
   }
 }
