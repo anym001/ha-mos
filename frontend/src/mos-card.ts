@@ -88,6 +88,7 @@ import type { CustomCardEntry } from './register';
 import { localize, setLanguage } from './localize/localize';
 // The other cards ship in the same bundle, so installing one installs all.
 import './overview-card';
+import './detail-card';
 
 interface WindowWithCustomCards extends Window {
   customCards?: CustomCardEntry[];

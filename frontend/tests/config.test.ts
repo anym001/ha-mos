@@ -9,6 +9,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CARD_DEFAULTS,
+  DETAIL_DEFAULTS,
+  DETAIL_EDITOR_FIELDS,
+  DETAIL_TOGGLES,
   EDITOR_HEADER_FIELDS,
   EDITOR_SECTIONS,
   MAX_COLUMNS,
@@ -17,9 +20,11 @@ import {
   TOGGLES,
   foldFilter,
   normalizeConfig,
+  normalizeDetailConfig,
   normalizeOverviewConfig,
   patternsToText,
   textToPatterns,
+  visibleDetailFields,
   visibleEditorFields,
 } from '../src/config';
 import { MOS_DEVICE_KINDS, ROW_SORTS, SECONDARY_INFO_MODES } from '../src/devices';
@@ -279,5 +284,64 @@ describe('normalizeOverviewConfig', () => {
 
   it('has a switch in the editor for every default', () => {
     expect([...OVERVIEW_TOGGLES].sort()).toEqual(Object.keys(OVERVIEW_DEFAULTS).sort());
+  });
+});
+
+describe('normalizeDetailConfig', () => {
+  const base = { type: 'custom:mos-detail-card', device_id: 'abc' };
+
+  it('fills in every default and opens the dialog on a tap', () => {
+    expect(normalizeDetailConfig(base)).toEqual({
+      ...DETAIL_DEFAULTS,
+      ...base,
+      tap_action: { action: 'more-info' },
+    });
+  });
+
+  it('asks before stopping unless told otherwise', () => {
+    expect(normalizeDetailConfig(base).confirm_stop).toBe(true);
+    expect(normalizeDetailConfig({ ...base, confirm_stop: false }).confirm_stop).toBe(false);
+  });
+
+  it('takes a config without a device, which the card answers with a hint', () => {
+    expect(() => normalizeDetailConfig({ type: 'x' })).not.toThrow();
+  });
+
+  it('takes the options of the card it replaces that it does not know', () => {
+    expect(() => normalizeDetailConfig({ ...base, containers_list_style: 'chips' })).not.toThrow();
+  });
+
+  it.each([0, 25, NaN, '3'])('rejects %s hours of history', (hours) => {
+    expect(() => normalizeDetailConfig({ ...base, history_hours: hours as number })).toThrow('history_hours');
+  });
+
+  it('rejects a switch that is not a boolean', () => {
+    expect(() => normalizeDetailConfig({ ...base, show_stats: 'no' as unknown as boolean })).toThrow('show_stats');
+  });
+});
+
+describe('the detail editor', () => {
+  it('has a switch for every boolean default', () => {
+    const booleans = Object.entries(DETAIL_DEFAULTS).filter(([, value]) => typeof value === 'boolean');
+
+    expect([...DETAIL_TOGGLES].sort()).toEqual(booleans.map(([option]) => option).sort());
+  });
+
+  it('offers every option', () => {
+    expect(DETAIL_EDITOR_FIELDS).toEqual(expect.arrayContaining(Object.keys(DETAIL_DEFAULTS)));
+    expect(visibleDetailFields(undefined, {})).toEqual([...DETAIL_EDITOR_FIELDS]);
+  });
+
+  it('leaves out what a kind has nothing to show for', () => {
+    expect(visibleDetailFields('compose_stack', {})).toEqual([...DETAIL_EDITOR_FIELDS]);
+    expect(visibleDetailFields('docker_container', {})).not.toContain('show_containers');
+    expect(visibleDetailFields('docker_container', {})).toContain('show_update_button');
+    expect(visibleDetailFields('virtual_machine', {})).not.toContain('show_update_button');
+  });
+
+  it('leaves out what a switched-off parent makes pointless', () => {
+    expect(visibleDetailFields(undefined, { show_history: false })).not.toContain('history_hours');
+    expect(visibleDetailFields(undefined, { show_stats: false })).not.toContain('history_hours');
+    expect(visibleDetailFields(undefined, { show_power_toggle: false })).not.toContain('confirm_stop');
   });
 });

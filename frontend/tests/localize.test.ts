@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { localize, setLanguage } from '../src/localize/localize';
+import { DETAIL_EDITOR_FIELDS } from '../src/config';
+import * as de from '../src/localize/languages/de.json';
+import * as en from '../src/localize/languages/en.json';
 
 /**
  * The language the card renders in, and the one substitution it performs.
@@ -116,5 +119,20 @@ describe('substitution', () => {
 
     expect(localize('common.loading')).toBe(localize('common.loading'));
     expect(localize('common.loading')).not.toContain('{');
+  });
+});
+
+describe('the two languages', () => {
+  const keysOf = (value: object, path = ''): string[] =>
+    Object.entries(value)
+      .filter(([key]) => key !== 'default')
+      .flatMap(([key, child]) => (typeof child === 'object' ? keysOf(child, `${path}${key}.`) : [`${path}${key}`]));
+
+  it('have the same keys, since a missing one silently reads English', () => {
+    expect(keysOf(de).sort()).toEqual(keysOf(en).sort());
+  });
+
+  it('name every field of the detail editor', () => {
+    expect(Object.keys(en.detail_editor)).toEqual(expect.arrayContaining([...DETAIL_EDITOR_FIELDS]));
   });
 });

@@ -24,7 +24,8 @@
     "bad_max_rows": "'max_rows' must be a whole number of at least 1",
     "bad_columns": "'columns' must be 1 or 2",
     "not_a_boolean": "Must be true or false",
-    "not_a_string": "Must be text"
+    "not_a_string": "Must be text",
+    "bad_history_hours": "'history_hours' must be a number from 1 to 24"
   },
   "kinds": {
     "docker_container": "Docker containers",
@@ -157,5 +158,47 @@
     "show_services": "Show services",
     "navigation_path": "Tap on a guest kind opens",
     "navigation_path_hint": "A dashboard path, for example /mos/containers. [[kind]] becomes the kind, e.g. docker_container. Leave empty for no tap."
+  },
+  "detail": {
+    "no_device": "Pick a device",
+    "not_found": "Device not found",
+    "unsupported": "This card shows Docker containers, Compose stacks, LXC containers and VMs",
+    "window": "{hours} h",
+    "peak": "max {value}",
+    "share_of_server": "{percent} of the server's memory",
+    "containers": "Containers",
+    "images": "Images",
+    "image": "Image",
+    "version": "Version",
+    "network": "Network",
+    "autostart_on": "Autostart on",
+    "autostart_off": "Autostart off",
+    "install": "Update",
+    "installing": "Updating…",
+    "confirm_install": "Update {name} now? It may restart.",
+    "kind": {
+      "docker_container": "Docker container",
+      "compose_stack": "Compose stack",
+      "lxc_container": "LXC container",
+      "virtual_machine": "VM"
+    }
+  },
+  "detail_editor": {
+    "device_id": "Device",
+    "title": "Title",
+    "title_hint": "Leave empty for the device's own name.",
+    "show_identity": "Show icon, name and facts",
+    "show_stats": "Show measurements",
+    "show_history": "Show history",
+    "history_hours": "Hours of history",
+    "show_status": "Show status badges",
+    "show_containers": "Show the stack's containers",
+    "show_update_button": "Show update button",
+    "show_update_button_hint": "Appears while an update is waiting and asks before installing. Needs the integration's update entities.",
+    "show_power_toggle": "Show start/stop button",
+    "confirm_stop": "Ask before stopping",
+    "tap_action": "Tap action",
+    "hold_action": "Hold action",
+    "double_tap_action": "Double tap action"
   }
 }
