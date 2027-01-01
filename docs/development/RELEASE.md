@@ -94,7 +94,7 @@ Reads the canonical version from `manifest.json`.
 
 ### `script/release-notes`
 
-Generates AI-enhanced release notes using [GitHub Copilot CLI](https://docs.github.com/en/copilot/concepts/agents/about-copilot-cli). Requires an active Copilot subscription and `gh auth login`.
+Generates AI-enhanced release notes using [GitHub Copilot CLI](https://docs.github.com/en/copilot/concepts/agents/about-copilot-cli). It is not part of the development setup: install it with `npm install -g @github/copilot`. Requires an active Copilot subscription and `gh auth login`.
 
 ```bash
 # Preview enhanced notes on stdout

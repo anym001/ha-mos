@@ -89,9 +89,9 @@ script/release-notes --apply      # write them into the open release PR body
 script/release-notes --interactive # write context to .agents/scratch/ and open a session
 ```
 
-`script/release-notes` needs GitHub Copilot CLI and `gh auth login`. It finds the PR labelled
-`autorelease: pending`, collects commits and a compact diff since the last tag, and rewrites the notes for a
-user-facing audience. Tunable via `COPILOT_MODEL` and `RELEASE_NOTES_DIFF_MAX`.
+`script/release-notes` needs GitHub Copilot CLI (`npm install -g @github/copilot`, not part of the development setup)
+and `gh auth login`. It finds the PR labelled `autorelease: pending`, collects commits and a compact diff since the last
+tag, and rewrites the notes for a user-facing audience. Tunable via `COPILOT_MODEL` and `RELEASE_NOTES_DIFF_MAX`.
 
 **The generated notes are a draft.** Whoever publishes the release is accountable for their technical accuracy, so
 they get read before the release PR is merged — not after ([`AI_POLICY.md`](../../../AI_POLICY.md)).
