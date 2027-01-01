@@ -48,13 +48,17 @@ class MOSData:
 
 @dataclass(frozen=True, kw_only=True)
 class MOSDeviceHardware:
-    """The maker of a container device, for the ones MOS did not make itself.
+    """The maker, model and serial of a container device that is a piece of hardware.
 
     Container devices are MOS's own by default - a pool, an LXC container, a
     VM exist because MOS provides them, so "MOS" is the honest manufacturer.
     A UPS is not one of those: it is third-party hardware MOS merely talks to
     over NUT, and labelling it MOS would put the wrong name on the device page
     while its real maker sat in a sensor row underneath.
+
+    A disk keeps "MOS" as its manufacturer, because MOS reports none for it, and
+    adds its serial: that is what a pool's ``member_disk_serials`` names its
+    disks by, so the device registry has to carry it for the two to be matched.
 
     Fields left empty are simply omitted rather than guessed at: not every NUT
     driver reports all three.

@@ -110,6 +110,22 @@ async def test_hardware_and_network_identifiers_are_redacted(
     assert "192.168.1.100" not in str(diagnostics)
 
 
+async def test_disk_device_serials_stay_out_of_the_device_list(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    mock_disks: list[dict],
+) -> None:
+    """A disk's device carries its serial, which must not reach the dump unredacted."""
+    serials = {disk["serial"] for disk in mock_disks}
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), setup_integration.entry_id)
+    assert serials <= {device.serial_number for device in devices}
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, setup_integration)
+
+    assert all(device.get("serial_number") in (None, REDACTED) for device in diagnostics["devices"])
+    assert not any(f"'{serial}'" in str(diagnostics["devices"]) for serial in serials)
+
+
 async def test_last_exception_has_the_host_scrubbed(
     hass: HomeAssistant,
     setup_integration: MockConfigEntry,
