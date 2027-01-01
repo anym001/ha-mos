@@ -1,5 +1,5 @@
 /**
- * Keeps the last hour of a set of entities for a card's sparklines.
+ * Keeps the recent readings of a set of entities for a card's sparklines.
  *
  * One `history/history_during_period` query per entity, the first time a card
  * asks for it, then continued from the states `hass` brings anyway — no
@@ -19,10 +19,13 @@ export class HistoryLoader {
   /** Entities whose history has been asked for, so a slow answer is not asked for twice. */
   private readonly requested = new Set<string>();
 
-  public constructor(private readonly onChange: (samples: HistoryMap) => void) {}
+  public constructor(
+    private readonly onChange: (samples: HistoryMap) => void,
+    private readonly windowMs = HISTORY_WINDOW_MS,
+  ) {}
 
   /**
-   * Ask the recorder for the last hour of each entity not yet asked for.
+   * Ask the recorder for the window of each entity not yet asked for.
    *
    * Best effort: without the recorder there is no history, and the card keeps
    * its rings and figures and simply draws no line.
@@ -45,7 +48,7 @@ export class HistoryLoader {
     hass
       .callWS<HistoryResponse>({
         type: 'history/history_during_period',
-        start_time: new Date(Date.now() - HISTORY_WINDOW_MS).toISOString(),
+        start_time: new Date(Date.now() - this.windowMs).toISOString(),
         entity_ids: ids,
         minimal_response: true,
         no_attributes: true,
@@ -84,7 +87,7 @@ export class HistoryLoader {
         continue;
       }
 
-      const next = appendSample(series, Date.parse(stateObj.last_updated) || now, stateObj.state, now);
+      const next = appendSample(series, Date.parse(stateObj.last_updated) || now, stateObj.state, now, this.windowMs);
 
       if (next !== series) {
         samples ??= new Map(this.samples);

@@ -1,12 +1,12 @@
 /**
- * The recent course of the server's load, for the sparklines in its heading.
+ * The recent course of a measurement, for the sparklines.
  *
  * Loaded once from the recorder when the card appears and continued from the
  * states the card is handed anyway, so it costs one query per card and nothing
  * per update. After the approach in AzAel76's ha-mos-card-addons (MIT).
  */
 
-/** How far back a sparkline reaches. */
+/** How far back a sparkline reaches unless a card asks for more. */
 export const HISTORY_WINDOW_MS = 60 * 60 * 1000;
 
 /** One reading: when, in epoch milliseconds, and the value. */
@@ -42,7 +42,13 @@ export function parseHistory(response: HistoryResponse, entityId: string): Sampl
  * Returns the same array when the reading adds nothing — not a number, or not
  * newer than the last one — so a caller can compare by identity.
  */
-export function appendSample(samples: readonly Sample[], time: number, state: string, now: number): readonly Sample[] {
+export function appendSample(
+  samples: readonly Sample[],
+  time: number,
+  state: string,
+  now: number,
+  windowMs = HISTORY_WINDOW_MS,
+): readonly Sample[] {
   const value = Number(state);
   const last = samples[samples.length - 1];
 
@@ -50,23 +56,18 @@ export function appendSample(samples: readonly Sample[], time: number, state: st
     return samples;
   }
 
-  return [...samples.filter(([at]) => at >= now - HISTORY_WINDOW_MS), [time, value]];
+  return [...samples.filter(([at]) => at >= now - windowMs), [time, value]];
 }
 
 /**
- * An SVG path through the readings, scaled to a 0–100 range and the window.
+ * The readings inside the window, with the value that held when it opened and
+ * the last one carried on to `now`.
  *
- * The last reading is carried on to `now`, because a value holds until it
- * changes: a flat stretch at the end is the server reporting the same load,
- * not a gap. Undefined with fewer than two points to draw a line between.
+ * A value holds until it changes, so a flat stretch at either end is the same
+ * reading still standing, not a gap.
  */
-export function sparklinePath(
-  samples: readonly Sample[],
-  now: number,
-  width: number,
-  height: number,
-): string | undefined {
-  const start = now - HISTORY_WINDOW_MS;
+function windowPoints(samples: readonly Sample[], now: number, windowMs: number): Sample[] {
+  const start = now - windowMs;
   const visible = samples.filter(([at]) => at >= start);
   const before = samples.filter(([at]) => at < start).pop();
   const points: Sample[] = before ? [[start, before[1]], ...visible] : [...visible];
@@ -76,12 +77,37 @@ export function sparklinePath(
     points.push([now, last[1]]);
   }
 
+  return points;
+}
+
+/** The highest reading inside the window; undefined while there is none. */
+export function peakOf(samples: readonly Sample[], now: number, windowMs = HISTORY_WINDOW_MS): number | undefined {
+  const points = windowPoints(samples, now, windowMs);
+
+  return points.length ? points.reduce((peak, [, value]) => Math.max(peak, value), -Infinity) : undefined;
+}
+
+/**
+ * An SVG path through the readings, scaled to the window and from 0 to `top`.
+ *
+ * Undefined with fewer than two points to draw a line between.
+ */
+export function sparklinePath(
+  samples: readonly Sample[],
+  now: number,
+  width: number,
+  height: number,
+  { windowMs = HISTORY_WINDOW_MS, top = 100 }: { windowMs?: number; top?: number } = {},
+): string | undefined {
+  const start = now - windowMs;
+  const points = windowPoints(samples, now, windowMs);
+
   if (points.length < 2) {
     return undefined;
   }
 
-  const x = (time: number): number => ((time - start) / HISTORY_WINDOW_MS) * width;
-  const y = (value: number): number => height - (Math.min(100, Math.max(0, value)) / 100) * height;
+  const x = (time: number): number => ((time - start) / windowMs) * width;
+  const y = (value: number): number => height - (Math.min(top, Math.max(0, value)) / top) * height;
 
   return points
     .map(([time, value], index) => `${index ? 'L' : 'M'}${x(time).toFixed(1)},${y(value).toFixed(1)}`)

@@ -12,11 +12,18 @@ import { computeStateDisplay } from 'custom-card-helpers';
 import type { HomeAssistant } from 'custom-card-helpers';
 
 import { SERVER_BOOT_TIME, isUnavailableState } from './devices';
-import type { EntityRegistryEntry, MetricRef, RowMetric, ServerMetricRef, ServiceRef } from './devices';
+import type {
+  DeviceRegistryEntry,
+  EntityRegistryEntry,
+  MetricRef,
+  RowMetric,
+  ServerMetricRef,
+  ServiceRef,
+} from './devices';
 import { GAUGE_ROTATION, GAUGE_SIZE, gaugeGeometry, gaugePercent, severityFor } from './gauge';
 import { sparklinePath } from './history';
 import type { Sample } from './history';
-import { upsFlags, uptimeSince } from './rows';
+import { isLinkableUrl, upsFlags, uptimeSince } from './rows';
 import { localize } from './localize/localize';
 
 type FormattingHass = HomeAssistant & {
@@ -25,8 +32,8 @@ type FormattingHass = HomeAssistant & {
 };
 
 /** The sparkline's drawing box; it is stretched to whatever width it is given. */
-const SPARK_WIDTH = 100;
-const SPARK_HEIGHT = 28;
+export const SPARK_WIDTH = 100;
+export const SPARK_HEIGHT = 28;
 
 /**
  * A state as the rest of Home Assistant writes it.
@@ -88,6 +95,11 @@ export function stateParts(hass: HomeAssistant, stateObj: HassEntity): { value: 
   const unit = stateObj.attributes.unit_of_measurement as string | undefined;
 
   return unit && text.endsWith(unit) ? { value: text.slice(0, -unit.length).trim(), unit } : { value: text, unit: '' };
+}
+
+/** A number the card worked out itself, as Home Assistant would print it in the user's locale. */
+export function formatNumber(hass: HomeAssistant | undefined, value: number): string {
+  return new Intl.NumberFormat(hass?.locale?.language, { maximumFractionDigits: value < 10 ? 2 : 1 }).format(value);
 }
 
 /** A state as its number and a quieter unit after it. */
@@ -246,7 +258,166 @@ export function renderServices(
   return chips.length ? html`<div class="services">${chips}</div>` : nothing;
 }
 
-/** Styles for everything above, shared by both cards. */
+/** An entity's name with the device name it is prefixed with removed. */
+export function entityLabel(device: DeviceRegistryEntry, stateObj: HassEntity): string {
+  const full = (stateObj.attributes.friendly_name as string | undefined) ?? '';
+  const prefix = device.name_by_user || device.name || '';
+
+  return prefix && full.startsWith(`${prefix} `) ? full.slice(prefix.length + 1) : full;
+}
+
+/** The link to a guest's own web interface, or to what the device names as its configuration page. */
+export function renderLinkButton(
+  webUiUrl: string | undefined,
+  device: DeviceRegistryEntry,
+): TemplateResult | typeof nothing {
+  const url = webUiUrl || device.configuration_url || undefined;
+
+  if (!isLinkableUrl(url)) {
+    return nothing;
+  }
+
+  return html`
+    <a class="link" href=${url} target="_blank" rel="noreferrer noopener" title=${localize('common.open_link')}>
+      <ha-icon icon="mdi:web"></ha-icon>
+    </a>
+  `;
+}
+
+/**
+ * The start/stop button for a guest.
+ *
+ * A toggle reads as a setting that is either on or off; a guest is a thing
+ * that is doing something right now. So the control is a button showing the
+ * action it performs — start what is stopped, stop what is running — and,
+ * while the server works on it, that the press was heard.
+ */
+export function renderPowerButton(
+  switchObj: HassEntity,
+  waiting: boolean,
+  onPress: (ev: Event) => void,
+): TemplateResult {
+  const label = localize(waiting ? 'common.power_pending' : 'common.toggle_power');
+
+  return html`
+    <button
+      class="power-button ${waiting ? 'pending' : ''}"
+      ?disabled=${isUnavailableState(switchObj.state) || waiting}
+      title=${label}
+      aria-label=${label}
+      @click=${onPress}
+    >
+      ${
+        waiting
+          ? html`<span class="spinner" role="progressbar"></span>`
+          : html`<ha-icon icon=${switchObj.state === 'on' ? 'mdi:stop' : 'mdi:play'}></ha-icon>`
+      }
+    </button>
+  `;
+}
+
+/** The tones a guest is drawn in, and the two controls above. */
+export const controlStyles = css`
+  .tone-active {
+    --tone-color: var(--success-color, var(--state-active-color, #43a047));
+  }
+
+  .tone-idle {
+    --tone-color: var(--warning-color, #ffa726);
+  }
+
+  .tone-inactive {
+    --tone-color: var(--state-inactive-color, var(--secondary-text-color));
+  }
+
+  .tone-unknown {
+    --tone-color: var(--disabled-color, var(--secondary-text-color));
+  }
+
+  .tone-neutral {
+    --tone-color: var(--state-icon-color, var(--secondary-text-color));
+  }
+
+  /* Controls sit in matching round wells so the row ends in a consistent
+   shape whether a device has a link, a switch, both or neither. */
+  .link,
+  .power-button {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    --mdc-icon-size: 20px;
+  }
+
+  .link {
+    color: var(--secondary-text-color);
+    background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
+  }
+
+  .link:hover {
+    color: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color) 18%, transparent);
+  }
+
+  .power-button {
+    cursor: pointer;
+    color: var(--tone-color);
+    background: color-mix(in srgb, var(--tone-color) 16%, transparent);
+    transition: background 0.15s ease-in-out;
+  }
+
+  .power-button:hover {
+    background: color-mix(in srgb, var(--tone-color) 30%, transparent);
+  }
+
+  .power-button:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+
+  .power-button:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  /* A waiting button is disabled so it cannot be pressed twice, but it is
+   not dimmed like an unavailable one — it is the row's liveliest thing
+   at that moment, and fading it says the opposite. */
+  .power-button.pending {
+    opacity: 1;
+  }
+
+  .spinner {
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--tone-color) 25%, transparent);
+    border-top-color: var(--tone-color);
+    animation: mos-spin 0.8s linear infinite;
+  }
+
+  @keyframes mos-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* Slowed rather than stopped: a spinner that does not turn says nothing
+   at all, which is the one thing this element exists to avoid. */
+  @media (prefers-reduced-motion: reduce) {
+    .spinner {
+      animation-duration: 2.4s;
+    }
+  }
+`;
+
+/** Styles for the states, rings, chips and server tiles, shared by every card. */
 export const summaryStyles = css`
   .uptime {
     display: inline-flex;

@@ -50,16 +50,13 @@ import {
 } from './devices';
 import { CARD_DEFAULTS, normalizeConfig } from './config';
 import {
-  PendingTimers,
   capRows,
   compareRows,
   countGroup,
   fillPlaceholders,
   isFolded,
-  isLinkableUrl,
   moreInfoEntity,
   readFoldState,
-  settledPending,
   showsMeasurements,
   splitByMosGroup,
   toggleFold,
@@ -67,13 +64,19 @@ import {
   writeFoldState,
 } from './rows';
 import type { FoldState, GroupCounts, MosGroupInfo, PlaceholderValues } from './rows';
+import { PowerControl } from './power';
+import type { PendingMap } from './power';
 import { HistoryLoader } from './history-loader';
 import type { HistoryMap } from './history-loader';
 import {
+  controlStyles,
+  entityLabel,
   formatState,
   formatUpsState,
   renderChip,
   renderFigure,
+  renderLinkButton,
+  renderPowerButton,
   renderServerTile,
   renderServices,
   renderUptime,
@@ -83,7 +86,7 @@ import { actionHandler } from './action-handler-directive';
 import { announceCard, defineWhenHostReady } from './register';
 import type { CustomCardEntry } from './register';
 import { localize, setLanguage } from './localize/localize';
-// The overview card ships in the same bundle, so installing one installs both.
+// The other cards ship in the same bundle, so installing one installs all.
 import './overview-card';
 
 interface WindowWithCustomCards extends Window {
@@ -96,16 +99,6 @@ pickerWindow.customCards = announceCard(pickerWindow.customCards, {
   name: 'MOS NAS Card',
   description: 'Containers, Compose stacks, VMs, disks, pools and the UPS of a MOS NAS server',
 });
-
-/**
- * How long a power button stays in its waiting state before giving up on it.
- *
- * The switch normally settles well inside this: the integration flips its own
- * state optimistically as soon as the MOS call returns. The timeout is only
- * there so a request that never comes back leaves a usable button behind
- * rather than a permanently spinning one.
- */
-const PENDING_TIMEOUT_MS = 20000;
 
 /** Where the folded MOS container groups are kept in the browser's `localStorage`. */
 const FOLD_STATE_KEY = 'mos-card:folded-groups';
@@ -227,17 +220,8 @@ export class MosCard extends LitElement {
    */
   @state() private icons?: IntegrationIcons;
 
-  /**
-   * Power switches with a request in flight, each mapped to the state it had
-   * when the button was pressed.
-   *
-   * Starting or stopping a guest is not instant — MOS has to do it and the
-   * integration has to hear back — and without a mark the row looks like the
-   * click did nothing, so people press again. The recorded state is what tells
-   * the card the request landed: when the switch reports something else, the
-   * wait is over. Replaced rather than mutated, so Lit sees the change.
-   */
-  @state() private pending: ReadonlyMap<string, string> = new Map();
+  /** Power switches with a request in flight; see `PowerControl`. */
+  @state() private pending: PendingMap = new Map();
 
   /**
    * Groups the reader has opened past `max_rows`.
@@ -264,7 +248,9 @@ export class MosCard extends LitElement {
     this.history = history;
   });
 
-  private readonly pendingTimers = new PendingTimers(PENDING_TIMEOUT_MS);
+  private readonly power = new PowerControl((pending) => {
+    this.pending = pending;
+  });
 
   private unsubscribe: UnsubscribeFunc[] = [];
 
@@ -282,7 +268,7 @@ export class MosCard extends LitElement {
   public connectedCallback(): void {
     super.connectedCallback();
     this.subscribeRegistries();
-    this.resumePendingTimers();
+    this.power.resume();
     // The page's other cards announce a fold with FOLD_STATE_EVENT; other tabs
     // only through `storage`, which never fires in the tab that wrote.
     window.addEventListener(FOLD_STATE_EVENT, this.reloadFolds);
@@ -295,13 +281,7 @@ export class MosCard extends LitElement {
     this.unsubscribeRegistries();
     window.removeEventListener(FOLD_STATE_EVENT, this.reloadFolds);
     window.removeEventListener('storage', this.reloadFolds);
-    // The timeouts go — one firing against a detached element is exactly what
-    // splitting them off was for — but the waits themselves stay. The request a
-    // wait stands for is still in flight, and a card is detached and reattached
-    // routinely while one is: a conditional card hiding it, a switch to another
-    // view. Dropping the waits there left the button back with no sign that
-    // anything was happening.
-    this.pendingTimers.stopAll();
+    this.power.pause();
   }
 
   /**
@@ -317,14 +297,10 @@ export class MosCard extends LitElement {
     if (changedProps.has('hass')) {
       setLanguage(this.hass?.locale?.language);
       this.historyLoader.continue(this.hass);
-    }
 
-    if (!changedProps.has('hass') || !this.pending.size) {
-      return;
-    }
-
-    for (const entityId of settledPending(this.pending, (id) => this.hass.states[id]?.state)) {
-      this.clearPending(entityId);
+      if (this.hass) {
+        this.power.settle(this.hass);
+      }
     }
   }
 
@@ -1035,7 +1011,7 @@ export class MosCard extends LitElement {
     // with, so that half is dropped.
     const label =
       problems
-        .map((stateObj) => this.problemName(row, stateObj))
+        .map((stateObj) => entityLabel(row.device, stateObj))
         .filter(Boolean)
         .join(', ') || localize('common.problem');
 
@@ -1044,14 +1020,6 @@ export class MosCard extends LitElement {
         <ha-icon icon="mdi:alert"></ha-icon>
       </div>
     `;
-  }
-
-  /** A problem entity's name with the device name it is prefixed with removed. */
-  private problemName(row: DeviceRow, stateObj: HassEntity): string {
-    const full = (stateObj.attributes.friendly_name as string | undefined) ?? '';
-    const device = row.device.name_by_user || row.device.name || '';
-
-    return device && full.startsWith(`${device} `) ? full.slice(device.length + 1) : full;
   }
 
   /**
@@ -1243,17 +1211,7 @@ export class MosCard extends LitElement {
    * have.
    */
   private renderLink(row: DeviceRow, stateObj?: HassEntity): TemplateResult | typeof nothing {
-    const url = (stateObj?.attributes.web_ui_url as string | undefined) || row.device.configuration_url || undefined;
-
-    if (!isLinkableUrl(url)) {
-      return nothing;
-    }
-
-    return html`
-      <a class="link" href=${url} target="_blank" rel="noreferrer noopener" title=${localize('common.open_link')}>
-        <ha-icon icon="mdi:web"></ha-icon>
-      </a>
-    `;
+    return renderLinkButton(stateObj?.attributes.web_ui_url as string | undefined, row.device);
   }
 
   private renderPower(row: DeviceRow): TemplateResult | typeof nothing {
@@ -1267,30 +1225,7 @@ export class MosCard extends LitElement {
       return nothing;
     }
 
-    const on = switchObj.state === 'on';
-    const waiting = this.pending.has(row.powerEntity.entity_id);
-    const disabled = isUnavailableState(switchObj.state) || waiting;
-    const label = localize(waiting ? 'common.power_pending' : 'common.toggle_power');
-
-    // A toggle reads as a setting that is either on or off; a guest is a thing
-    // that is doing something right now. So the control is a button showing the
-    // action it performs — start what is stopped, stop what is running — and,
-    // while the server works on it, that the press was heard.
-    return html`
-      <button
-        class="power-button ${waiting ? 'pending' : ''}"
-        ?disabled=${disabled}
-        title=${label}
-        aria-label=${label}
-        @click=${(ev: Event) => this.togglePower(ev, row)}
-      >
-        ${
-          waiting
-            ? html`<span class="spinner" role="progressbar"></span>`
-            : html`<ha-icon icon=${on ? 'mdi:stop' : 'mdi:play'}></ha-icon>`
-        }
-      </button>
-    `;
+    return renderPowerButton(switchObj, this.pending.has(row.powerEntity.entity_id), (ev) => this.togglePower(ev, row));
   }
 
   private togglePower(ev: Event, row: DeviceRow): void {
@@ -1300,61 +1235,15 @@ export class MosCard extends LitElement {
       return;
     }
 
-    const entityId = row.powerEntity.entity_id;
-
-    if (this.pending.has(entityId)) {
-      return;
-    }
-
-    // Derived from the entity rather than from the widget, because the two
-    // controls report differently: the switch has already flipped its own
-    // `checked` by the time this fires, a button has no such state at all.
-    const current = this.hass.states[entityId]?.state;
-    const stopping = current === 'on';
-
     // `confirm` rather than a Home Assistant dialog: the dialog has to be
     // imported from the frontend to be opened, which a card loaded as a
     // resource cannot do. It is also what `custom-card-helpers` uses for the
     // `confirmation` option on an action, so the two read the same.
-    if (stopping && this.config.confirm_stop && !confirm(localize('common.confirm_stop', '{name}', row.name))) {
-      return;
-    }
-
-    this.markPending(entityId, current);
-
-    this.hass
-      .callService('switch', stopping ? 'turn_off' : 'turn_on', { entity_id: entityId })
-      .catch(() => this.clearPending(entityId));
-  }
-
-  /** Start waiting on a switch, with a timeout so the wait always ends. */
-  private markPending(entityId: string, state: string | undefined): void {
-    this.pending = new Map(this.pending).set(entityId, state ?? '');
-    this.pendingTimers.start(entityId, (id) => this.clearPending(id));
-  }
-
-  private clearPending(entityId: string): void {
-    this.pendingTimers.stop(entityId);
-
-    if (this.pending.has(entityId)) {
-      const next = new Map(this.pending);
-      next.delete(entityId);
-      this.pending = next;
-    }
-  }
-
-  /**
-   * Re-arm the timeouts for waits that survived a detach.
-   *
-   * The clock starts over rather than resuming where it left off, which is the
-   * safe direction: a wait always ends. It rarely runs out in practice, because
-   * the first `hass` a reattached card is handed usually already answers the
-   * request and `willUpdate` clears the wait before the timeout matters.
-   */
-  private resumePendingTimers(): void {
-    for (const entityId of this.pending.keys()) {
-      this.pendingTimers.start(entityId, (id) => this.clearPending(id));
-    }
+    this.power.toggle(
+      this.hass,
+      row.powerEntity.entity_id,
+      () => !this.config.confirm_stop || confirm(localize('common.confirm_stop', '{name}', row.name)),
+    );
   }
 
   /** The action the config names for one of the three gestures. */
@@ -1435,6 +1324,7 @@ export class MosCard extends LitElement {
   static get styles(): CSSResultGroup {
     return [
       summaryStyles,
+      controlStyles,
       css`
         .card-content {
           padding: 4px 12px 12px;
@@ -1619,7 +1509,6 @@ export class MosCard extends LitElement {
          the theme's own colours, so a custom theme recolours the card without
          the card knowing anything about it. */
         .row {
-          --tone-color: var(--secondary-text-color);
           /* Lifted off the card by mixing the text colour into the card's own
            background: a fixed grey would sit invisibly on the card in one theme
            or the other, and this stays a step darker in light and a step lighter
@@ -1675,26 +1564,6 @@ export class MosCard extends LitElement {
         .row.compact .spinner {
           width: 13px;
           height: 13px;
-        }
-
-        .row.tone-active {
-          --tone-color: var(--success-color, var(--state-active-color, #43a047));
-        }
-
-        .row.tone-idle {
-          --tone-color: var(--warning-color, #ffa726);
-        }
-
-        .row.tone-inactive {
-          --tone-color: var(--state-inactive-color, var(--secondary-text-color));
-        }
-
-        .row.tone-unknown {
-          --tone-color: var(--disabled-color, var(--secondary-text-color));
-        }
-
-        .row.tone-neutral {
-          --tone-color: var(--state-icon-color, var(--secondary-text-color));
         }
 
         /* The secondary line only takes the tone colour where the tone means
@@ -1852,84 +1721,6 @@ export class MosCard extends LitElement {
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
           white-space: normal;
-        }
-
-        /* Controls sit in matching round wells so the row ends in a consistent
-         shape whether a device has a link, a switch, both or neither. */
-        .link,
-        .power-button {
-          flex: 0 0 auto;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          width: 34px;
-          height: 34px;
-          padding: 0;
-          border: none;
-          border-radius: 50%;
-          --mdc-icon-size: 20px;
-        }
-
-        .link {
-          color: var(--secondary-text-color);
-          background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
-        }
-
-        .link:hover {
-          color: var(--primary-color);
-          background: color-mix(in srgb, var(--primary-color) 18%, transparent);
-        }
-
-        .power-button {
-          cursor: pointer;
-          color: var(--tone-color);
-          background: color-mix(in srgb, var(--tone-color) 16%, transparent);
-          transition: background 0.15s ease-in-out;
-        }
-
-        .power-button:hover {
-          background: color-mix(in srgb, var(--tone-color) 30%, transparent);
-        }
-
-        .power-button:focus-visible {
-          outline: 2px solid var(--primary-color);
-          outline-offset: 1px;
-        }
-
-        .power-button:disabled {
-          cursor: default;
-          opacity: 0.5;
-        }
-
-        /* A waiting button is disabled so it cannot be pressed twice, but it is
-         not dimmed like an unavailable one — it is the row's liveliest thing
-         at that moment, and fading it says the opposite. */
-        .power-button.pending {
-          opacity: 1;
-        }
-
-        .spinner {
-          width: 16px;
-          height: 16px;
-          box-sizing: border-box;
-          border-radius: 50%;
-          border: 2px solid color-mix(in srgb, var(--tone-color) 25%, transparent);
-          border-top-color: var(--tone-color);
-          animation: mos-spin 0.8s linear infinite;
-        }
-
-        @keyframes mos-spin {
-          to {
-            transform: rotate(360deg);
-          }
-        }
-
-        /* Slowed rather than stopped: a spinner that does not turn says nothing
-         at all, which is the one thing this element exists to avoid. */
-        @media (prefers-reduced-motion: reduce) {
-          .spinner {
-            animation-duration: 2.4s;
-          }
         }
       `,
     ];
