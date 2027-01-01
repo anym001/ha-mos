@@ -75,6 +75,7 @@ TO_REDACT = {
     "serial",
     "serial_number",
     "serialNumber",
+    "diskSerial",
     "uuid",
     "wwn",
 }
