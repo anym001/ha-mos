@@ -383,9 +383,6 @@ must be one and the same: with two, the two `Connection` types fail the type che
 has a private field. npm installs a single copy as long as the card's version satisfies that range;
 `npm ls home-assistant-js-websocket` shows it, and `npm dedupe` merges a second one.
 
-`eslint-plugin-import` does not yet list ESLint 10 among its peers, so `overrides` in
-`package.json` points it at the card's ESLint. Drop the override once the plugin declares support.
-
 A Dependabot update of a package that ends up in the bundle — Lit, `custom-card-helpers`, or a build
 plugin that changes its output — needs no follow-up commit: the next release builds the bundle with it.
 
