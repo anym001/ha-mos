@@ -235,7 +235,8 @@ is the supported way to select devices of one kind from a dashboard card or a te
 (`device_attr(id, 'model_id')`) — device `identifiers` and display names are internal and must not be parsed. The
 values are a released contract; see the decision log entry _Container Devices Carry Their Kind in `model_id`_ before
 changing one. Kinds that are not real hardware also get a readable `model` from `DEVICE_KIND_MODEL_NAMES`; disks and
-the UPS keep that field for their actual hardware model.
+the UPS keep that field for their actual hardware model. A disk's device carries its serial in `serial_number`, the
+value a pool's `member_disk_serials` and `parity_disk_serials` name it by.
 
 ## Platform Organization
 

@@ -9,6 +9,7 @@ from custom_components.mos.diagnostics import async_get_config_entry_diagnostics
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar, device_registry as dr
+from homeassistant.helpers.redact import async_redact_data
 
 REDACTED = "**REDACTED**"
 
@@ -110,6 +111,24 @@ async def test_hardware_and_network_identifiers_are_redacted(
     assert "192.168.1.100" not in str(diagnostics)
 
 
+async def test_disk_serials_are_redacted_everywhere(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    mock_disks: list[dict],
+) -> None:
+    """A disk's serial is on its device and in the pools it belongs to, and survives in neither."""
+    serials = {disk["serial"] for disk in mock_disks}
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), setup_integration.entry_id)
+    assert serials <= {device.serial_number for device in devices}
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, setup_integration)
+
+    members = [member for pool in diagnostics["data_sample"]["pools"] for member in pool["data_devices"]]
+    assert members
+    assert all(member["diskInfo"]["diskSerial"] == REDACTED for member in members)
+    assert not any(f"'{serial}'" in str(diagnostics) for serial in serials)
+
+
 async def test_last_exception_has_the_host_scrubbed(
     hass: HomeAssistant,
     setup_integration: MockConfigEntry,
@@ -147,8 +166,9 @@ async def test_data_sample_includes_all_resources(
     data_sample = diagnostics["data_sample"]
     # Payloads carrying no redacted key come through untouched.
     assert data_sample["services"] == mock_services
-    assert data_sample["pools"] == mock_pools
     assert data_sample["system_load"] == mock_system_load
+    # Complete but for the serials of the member disks (see test_disk_serials_are_redacted_everywhere).
+    assert data_sample["pools"] == async_redact_data(mock_pools, {"diskSerial"})
     # ``icon_url`` is added by the coordinator, and is None here because
     # ``mock_client`` answers "no such file" for every icon probe.
     assert data_sample["vm_machines"] == [{**machine, "icon_url": None} for machine in mock_vm_machines]
