@@ -9,7 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.mos.sensor.disks import DISK_POWER_STATES
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 
 async def test_disk_sensor_values(
@@ -243,3 +243,20 @@ async def test_new_disk_appearing_creates_its_sensors(
     state = hass.states.get("sensor.sirius_disk_vdc_power_status")
     assert state is not None
     assert state.state == "active"
+
+
+async def test_disk_device_carries_its_serial(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+) -> None:
+    """A pool names its disks by serial, so the device of a disk has to carry the same value."""
+    entity_registry = er.async_get(hass)
+    device_registry = dr.async_get(hass)
+
+    for name, pool in (("vda", "test1"), ("vdb", "test2")):
+        disk_device = device_registry.async_get(
+            entity_registry.async_get(f"sensor.sirius_disk_{name}_power_status").device_id,
+        )
+        usage = hass.states.get(f"sensor.sirius_pool_{pool}_usage")
+        assert [disk_device.serial_number] == usage.attributes["member_disk_serials"]
+        assert disk_device.manufacturer == "MOS"

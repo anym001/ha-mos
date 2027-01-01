@@ -139,8 +139,8 @@ class MOSEntity(CoordinatorEntity[MOSDataUpdateCoordinator]):
                 name is passed in as the ``server`` placeholder so the
                 translation keeps the same prefix as the untranslated names.
             device_hardware: Optional maker/model/serial for a container
-                device that is not MOS's own hardware. Only the UPS passes
-                this; see ``MOSDeviceHardware``.
+                device that stands for a piece of hardware: the UPS passes
+                all three, a disk its serial. See ``MOSDeviceHardware``.
             device_configuration_url: Optional link to the thing the container
                 device represents - a Docker container's own web interface,
                 which is not the MOS server's. Only meaningful together with
