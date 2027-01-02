@@ -64,7 +64,7 @@ describe('appendSample', () => {
     const series = appendSample(flat, NOW, '20', NOW);
 
     expect(peakOf(series, NOW)).toBe(80);
-    expect(sparklinePath(series, NOW, 100, 20)).toBe('M0.0,4.0L100.0,16.0');
+    expect(sparklinePath(series, NOW, 100, 20)).toBe('M0.0,4.0H100.0V16.0');
   });
 });
 
@@ -77,7 +77,7 @@ describe('a longer window', () => {
   });
 
   it('places readings along the whole window', () => {
-    expect(sparklinePath([old], NOW, 90, 100, { windowMs })).toBe('M30.0,60.0L90.0,60.0');
+    expect(sparklinePath([old], NOW, 90, 100, { windowMs })).toBe('M30.0,60.0H90.0V60.0');
   });
 });
 
@@ -112,7 +112,7 @@ describe('peakOf', () => {
 
 describe('sparklinePath', () => {
   it('scales to the top it is given', () => {
-    expect(sparklinePath([[NOW - HISTORY_WINDOW_MS, 5]], NOW, 100, 28, { top: 10 })).toBe('M0.0,14.0L100.0,14.0');
+    expect(sparklinePath([[NOW - HISTORY_WINDOW_MS, 5]], NOW, 100, 28, { top: 10 })).toBe('M0.0,14.0H100.0V14.0');
   });
 
   it('needs two points to draw a line', () => {
@@ -121,14 +121,23 @@ describe('sparklinePath', () => {
   });
 
   it('carries the last reading on to now', () => {
-    expect(sparklinePath([[NOW - HISTORY_WINDOW_MS / 2, 50]], NOW, 100, 28)).toBe('M50.0,14.0L100.0,14.0');
+    expect(sparklinePath([[NOW - HISTORY_WINDOW_MS / 2, 50]], NOW, 100, 28)).toBe('M50.0,14.0H100.0V14.0');
+  });
+
+  it('holds a value until the next one instead of sloping towards it', () => {
+    const jump: Sample[] = [
+      [NOW - HISTORY_WINDOW_MS, 0],
+      [NOW - HISTORY_WINDOW_MS / 10, 100],
+    ];
+
+    expect(sparklinePath(jump, NOW, 100, 20)).toBe('M0.0,20.0H90.0V0.0H100.0V0.0');
   });
 
   it('starts at the window edge with the reading that held there', () => {
-    expect(sparklinePath([[NOW - 2 * HISTORY_WINDOW_MS, 100]], NOW, 100, 28)).toBe('M0.0,0.0L100.0,0.0');
+    expect(sparklinePath([[NOW - 2 * HISTORY_WINDOW_MS, 100]], NOW, 100, 28)).toBe('M0.0,0.0H100.0V0.0');
   });
 
   it('keeps values outside 0–100 on the chart', () => {
-    expect(sparklinePath([[NOW - HISTORY_WINDOW_MS, 250]], NOW, 100, 28)).toBe('M0.0,0.0L100.0,0.0');
+    expect(sparklinePath([[NOW - HISTORY_WINDOW_MS, 250]], NOW, 100, 28)).toBe('M0.0,0.0H100.0V0.0');
   });
 });
