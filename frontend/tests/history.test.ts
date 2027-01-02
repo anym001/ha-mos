@@ -52,16 +52,19 @@ describe('appendSample', () => {
     expect(appendSample(series, NOW, 'unavailable', NOW)).toBe(series);
   });
 
-  it('drops what has left the window', () => {
-    const old: Sample[] = [
-      [NOW - HISTORY_WINDOW_MS - 1, 1],
-      [NOW - 10, 2],
-    ];
+  it('drops what has left the window, but for the value that held when it opened', () => {
+    const held: Sample = [NOW - HISTORY_WINDOW_MS - 1, 1];
+    const old: Sample[] = [[NOW - HISTORY_WINDOW_MS - 2, 7], held, [NOW - 10, 2]];
 
-    expect(appendSample(old, NOW, '3', NOW)).toEqual([
-      [NOW - 10, 2],
-      [NOW, 3],
-    ]);
+    expect(appendSample(old, NOW, '3', NOW)).toEqual([held, [NOW - 10, 2], [NOW, 3]]);
+  });
+
+  it('still knows the peak of a value that stood for the whole window', () => {
+    const flat: Sample[] = [[NOW - 2 * HISTORY_WINDOW_MS, 80]];
+    const series = appendSample(flat, NOW, '20', NOW);
+
+    expect(peakOf(series, NOW)).toBe(80);
+    expect(sparklinePath(series, NOW, 100, 20)).toBe('M0.0,4.0L100.0,16.0');
   });
 });
 
