@@ -214,8 +214,14 @@ export interface MosOverviewCardConfig extends LovelaceCardConfig {
   /** Device id of the MOS server to show. Omit for every server, one after another. */
   server?: string;
 
-  /** Draw the last hour of CPU load and memory beside their rings. Default true. */
+  /** The server's MOS version, operating system, kernel and CPU under its name. Default false. */
+  show_server_info?: boolean;
+
+  /** Draw the course of CPU load and memory beside their rings. Default true. */
   show_history?: boolean;
+
+  /** How far that course goes back, 1 to 24 hours. Default 1. */
+  history_hours?: number;
 
   /** One summary per guest kind: what runs, what waits on an update, CPU and memory. Default true. */
   show_guests?: boolean;
@@ -234,6 +240,19 @@ export interface MosOverviewCardConfig extends LovelaceCardConfig {
    * `[[kind]]` is replaced with the kind's `model_id`. Omit for no tap.
    */
   navigation_path?: string;
+
+  /**
+   * What a tap, hold or double tap on a pool does. Takes the placeholders of the list card's rows.
+   * A tap opens the more-info dialog by default, the others do nothing.
+   */
+  pool_tap_action?: ActionConfig;
+  pool_hold_action?: ActionConfig;
+  pool_double_tap_action?: ActionConfig;
+
+  /** The same for the server's name and load. Nothing by default. */
+  server_tap_action?: ActionConfig;
+  server_hold_action?: ActionConfig;
+  server_double_tap_action?: ActionConfig;
 }
 
 /** The detail card: one device with everything the integration knows about it. */

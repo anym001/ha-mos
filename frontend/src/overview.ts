@@ -48,6 +48,8 @@ const KIND_MEMORY: Partial<Record<MosDeviceKind, MetricRef>> = {
 export interface KindSummary {
   readonly kind: MosDeviceKind;
   readonly counts: GroupCounts;
+  /** How many of the guests report a fault. */
+  readonly problems: number;
   /** The guests' CPU usage added up, in percent; undefined when none reports one. */
   readonly cpu?: number;
   /** The server's sensor for this kind's memory, where it has one. */
@@ -137,6 +139,7 @@ export function buildOverview(
         stateEntity: findStateEntity(guestEntities, kind),
         updateEntity: findUpdateEntity(guestEntities, kind),
         cpuEntity: cpuRef ? findMetricEntity(guestEntities, cpuRef) : undefined,
+        problems: findProblemCandidates(guestEntities),
       };
     });
 
@@ -147,9 +150,13 @@ export function buildOverview(
           kind,
           rows.map((row) => ({ state: stateOf(row.stateEntity), update: stateOf(row.updateEntity) })),
         ),
+        problems: rows.filter((row) => activeProblems(states, row.problems)).length,
         cpu: sumStates(rows.map((row) => stateOf(row.cpuEntity))),
         memory,
-        entityIds: [...ids(memory), ...rows.flatMap((row) => ids(row.stateEntity, row.updateEntity, row.cpuEntity))],
+        entityIds: [
+          ...ids(memory),
+          ...rows.flatMap((row) => ids(row.stateEntity, row.updateEntity, row.cpuEntity, ...row.problems)),
+        ],
       },
     ];
   });
@@ -178,7 +185,7 @@ export function buildOverview(
       total: diskDevices.length,
       standby: rows.filter((row) => stateOf(row.power) === 'standby').length,
       hottest,
-      problems: rows.filter((row) => row.problems.some((entity) => isProblem(states, entity))).length,
+      problems: rows.filter((row) => activeProblems(states, row.problems)).length,
       entityIds: rows.flatMap((row) => [...ids(row.power, row.temperature), ...ids(...row.problems)]),
     };
   }

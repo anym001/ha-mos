@@ -9,6 +9,7 @@
 import {
   KIND_INFO,
   SERVER_BOOT_TIME,
+  SERVER_FACTS,
   SERVER_METRICS,
   deviceDisplayName,
   entitiesByDevice,
@@ -74,12 +75,7 @@ const FACTS: Partial<Record<DetailKind, readonly MetricRef[]>> = {
     ref('disk_size', 'size', 'size', 'mdi:tag'),
   ],
   storage_pool: [ref('pool_type', 'type', 'filesystem', 'mdi:tag')],
-  server: [
-    ref('mos_version', 'mos_version', 'version', 'mdi:tag'),
-    ref('base_os', 'base_os', 'base_os', 'mdi:tag'),
-    ref('running_kernel', 'running_kernel', 'kernel', 'mdi:tag'),
-    ref('cpu_brand', 'cpu_brand', 'cpu', 'mdi:tag'),
-  ],
+  server: SERVER_FACTS,
 };
 
 /** The ones beside `cpu_temperature`, which is among the measurements. */

@@ -2,13 +2,14 @@ import { LitElement, html, nothing, css } from 'lit';
 import type { CSSResultGroup, PropertyValues, TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import type { UnsubscribeFunc } from 'home-assistant-js-websocket';
-import { handleAction } from 'custom-card-helpers';
-import type { HomeAssistant, LovelaceCardEditor } from 'custom-card-helpers';
+import { handleAction, hasAction } from 'custom-card-helpers';
+import type { ActionHandlerEvent, HomeAssistant, LovelaceCardEditor } from 'custom-card-helpers';
 
 import type { LovelaceGridOptions, MosOverviewCardConfig } from './types';
 import {
   KIND_INFO,
   SERVER_BOOT_TIME,
+  SERVER_FACTS,
   SERVER_METRICS,
   deviceDisplayName,
   entitiesByDevice,
@@ -27,7 +28,12 @@ import type {
   ServerMetricRef,
   ServiceRef,
 } from './devices';
-import { normalizeOverviewConfig } from './config';
+import { OVERVIEW_DEFAULTS, normalizeOverviewConfig } from './config';
+import { actionHandler } from './action-handler-directive';
+import { gestureOptions, resolveAction, runAction } from './actions';
+import type { GestureActions } from './actions';
+import { HOUR_MS } from './history';
+import type { PlaceholderValues } from './rows';
 import { activeProblems, buildOverview } from './overview';
 import type { DiskSummary, KindSummary, PoolSummary, ServerOverview, StateLookup, UpsSummary } from './overview';
 import { HistoryLoader } from './history-loader';
@@ -57,6 +63,9 @@ pickerWindow.customCards = announceCard(pickerWindow.customCards, {
   description: 'A MOS NAS server at a glance: load, guests, storage, UPS and services',
 });
 
+/** Names that tell a bare version number apart, the same in every language. */
+const INFO_PREFIX: Readonly<Record<string, string>> = { version: 'MOS ', kernel: 'Kernel ' };
+
 /** How a kind's memory reads as a chip. */
 const MEMORY: MetricRef = { translationKey: 'memory', keySuffix: 'memory', label: 'memory', icon: 'mdi:memory' };
 
@@ -65,6 +74,7 @@ interface ServerSection {
   server: DeviceRegistryEntry;
   name: string;
   metrics: RowMetric<ServerMetricRef>[];
+  facts: RowMetric[];
   bootTime?: EntityRegistryEntry;
   services: RowMetric<ServiceRef>[];
 }
@@ -109,6 +119,7 @@ export class MosOverviewCard extends LitElement {
 
   public setConfig(config: MosOverviewCardConfig): void {
     this.config = normalizeOverviewConfig(config);
+    this.historyLoader.setWindow(this.historyWindow);
   }
 
   public connectedCallback(): void {
@@ -186,6 +197,10 @@ export class MosOverviewCard extends LitElement {
     return this.trackedEntityIds().some((entityId) => oldHass.states[entityId] !== this.hass.states[entityId]);
   }
 
+  private get historyWindow(): number {
+    return (this.config.history_hours ?? OVERVIEW_DEFAULTS.history_hours) * HOUR_MS;
+  }
+
   private subscribeRegistries(): void {
     if (this.unsubscribe.length || !this.isConnected || !this.hass?.connection) {
       return;
@@ -218,6 +233,7 @@ export class MosOverviewCard extends LitElement {
           server,
           name: deviceDisplayName(server),
           metrics: resolveMetrics(entities, SERVER_METRICS),
+          facts: this.config.show_server_info ? resolveMetrics(entities, SERVER_FACTS) : [],
           bootTime: findMetricEntity(entities, SERVER_BOOT_TIME),
           services: this.config.show_services ? findServices(entities) : [],
         };
@@ -242,6 +258,7 @@ export class MosOverviewCard extends LitElement {
 
         ids.push(
           ...section.metrics.map((metric) => metric.entity.entity_id),
+          ...section.facts.map((fact) => fact.entity.entity_id),
           ...section.services.map((service) => service.entity.entity_id),
           ...(section.bootTime ? [section.bootTime.entity_id] : []),
           ...overview.kinds.flatMap((kind) => kind.entityIds),
@@ -287,22 +304,61 @@ export class MosOverviewCard extends LitElement {
           this.hass,
           metric,
           this.config.show_history ? this.history.get(metric.entity.entity_id) : undefined,
+          this.historyWindow,
         ),
       )
       .filter((tile): tile is TemplateResult => tile !== undefined);
 
     return html`
       <section class="server">
-        <div class="server-heading">
-          <span class="server-name"><ha-icon icon="mdi:nas"></ha-icon>${section.name}</span>
-          ${renderUptime(this.hass, section.bootTime)}
-        </div>
-        ${tiles.length ? html`<div class="server-summary">${tiles}</div>` : nothing}
+        ${this.renderActionArea(
+          'server-head',
+          this.actionsOf('server'),
+          {
+            entity: section.bootTime?.entity_id,
+            power: undefined,
+            device_id: section.server.id,
+            name: section.name,
+            kind: 'server',
+          },
+          html`
+            <div class="server-heading">
+              <span class="server-name"><ha-icon icon="mdi:nas"></ha-icon>${section.name}</span>
+              ${renderUptime(this.hass, section.bootTime)}
+            </div>
+            ${this.renderServerInfo(section.facts)}
+            ${tiles.length ? html`<div class="server-summary">${tiles}</div>` : nothing}
+          `,
+        )}
         ${this.config.show_guests ? this.renderGuests(overview) : nothing}
         ${this.config.show_storage ? this.renderStorage(overview, section.name) : nothing}
         ${this.config.show_ups ? this.renderUps(overview.ups, section.name) : nothing}
         ${renderServices(this.hass, section.services)}
       </section>
+    `;
+  }
+
+  /** What the server runs on, in one line. */
+  private renderServerInfo(facts: readonly RowMetric[]): TemplateResult | typeof nothing {
+    const parts = facts.flatMap((fact) => {
+      const stateObj = readableState(this.hass, fact.entity);
+
+      return stateObj ? [{ label: fact.ref.label, value: stateObj.state }] : [];
+    });
+
+    if (!parts.length) {
+      return nothing;
+    }
+
+    return html`
+      <div class="server-info">
+        ${parts.map(
+          ({ label, value }, index) =>
+            html`<span title=${localize(`detail.${label}`)}
+              >${index ? html`<span class="separator">· </span>` : nothing}${INFO_PREFIX[label] ?? ''}${value}</span
+            >`,
+        )}
+      </div>
     `;
   }
 
@@ -355,6 +411,13 @@ export class MosOverviewCard extends LitElement {
                   >`
                 : nothing
             }
+            ${
+              summary.problems
+                ? html`<span class="problem-text"
+                    >· ${localize('overview.problems', '{count}', String(summary.problems))}</span
+                  >`
+                : nothing
+            }
           </span>
           ${
             // Nothing running means nothing measured: what a stopped guest
@@ -391,12 +454,22 @@ export class MosOverviewCard extends LitElement {
     const problems = activeProblems(this.states, pool.problems);
     const running = pool.activities.filter((activity) => this.hass.states[activity.entity.entity_id]?.state === 'on');
 
-    return html`
-      <div class="pool" @click=${() => this.moreInfo(pool.usage)}>
+    const name = deviceDisplayName(pool.device, serverName);
+
+    return this.renderActionArea(
+      'pool',
+      this.actionsOf('pool'),
+      {
+        entity: pool.usage?.entity_id,
+        power: undefined,
+        device_id: pool.device.id,
+        name,
+        kind: 'storage_pool',
+      },
+      html`
         <div class="pool-head">
           <span class="pool-name">
-            ${problems ? html`<ha-icon class="problem" icon="mdi:alert"></ha-icon>` : nothing}
-            ${deviceDisplayName(pool.device, serverName)}
+            ${problems ? html`<ha-icon class="problem" icon="mdi:alert"></ha-icon>` : nothing} ${name}
           </span>
           <span class="pool-figures">
             ${usage ? renderFigure(this.hass, usage) : nothing}
@@ -427,8 +500,8 @@ export class MosOverviewCard extends LitElement {
               </div>`
             : nothing
         }
-      </div>
-    `;
+      `,
+    );
   }
 
   /** The disks as one line: how many, how many sleep, the warmest, and any with a fault. */
@@ -501,6 +574,39 @@ export class MosOverviewCard extends LitElement {
     `;
   }
 
+  private actionsOf(part: 'pool' | 'server'): GestureActions {
+    return {
+      tap_action: this.config[`${part}_tap_action`],
+      hold_action: this.config[`${part}_hold_action`],
+      double_tap_action: this.config[`${part}_double_tap_action`],
+    };
+  }
+
+  /** A part of the card that runs its actions, and is a button only if it has any. */
+  private renderActionArea(
+    className: string,
+    actions: GestureActions,
+    values: PlaceholderValues,
+    content: TemplateResult,
+  ): TemplateResult {
+    if (!Object.values(actions).some((action) => hasAction(action))) {
+      return html`<div class=${className}>${content}</div>`;
+    }
+
+    return html`
+      <div
+        class="${className} clickable"
+        role="button"
+        tabindex="0"
+        @action=${(ev: ActionHandlerEvent) =>
+          runAction(this, this.hass, resolveAction(actions, ev.detail.action, values, values))}
+        ${actionHandler(gestureOptions(actions))}
+      >
+        ${content}
+      </div>
+    `;
+  }
+
   private navigate(path?: string): void {
     if (!path) {
       return;
@@ -559,6 +665,19 @@ export class MosOverviewCard extends LitElement {
           color: var(--state-icon-color, var(--primary-color));
         }
 
+        .server-head {
+          border-radius: 12px;
+        }
+
+        .server-info {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 2px 4px;
+          margin: -2px 4px 8px;
+          font-size: 0.85em;
+          color: var(--secondary-text-color);
+        }
+
         .heading {
           margin: 14px 4px 6px;
           font-size: 0.75em;
@@ -607,11 +726,11 @@ export class MosOverviewCard extends LitElement {
           min-width: 0;
         }
 
-        .kind.clickable {
+        .clickable {
           cursor: pointer;
         }
 
-        .kind.clickable:focus-visible {
+        .clickable:focus-visible {
           outline: 2px solid var(--primary-color);
           outline-offset: 2px;
         }
@@ -679,7 +798,6 @@ export class MosOverviewCard extends LitElement {
         .pool {
           padding: 10px 12px;
           margin-bottom: 8px;
-          cursor: pointer;
         }
 
         .pool-head {

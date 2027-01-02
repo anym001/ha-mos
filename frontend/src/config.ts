@@ -228,9 +228,20 @@ export function foldFilter(includeText: unknown, excludeText: unknown): NameFilt
   };
 }
 
-/** What the overview card does when the config says nothing: everything on. */
+/** The longest course a card draws, in hours. */
+export const MAX_HISTORY_HOURS = 24;
+
+function checkHistoryHours(hours: unknown): void {
+  if (hours !== undefined && (typeof hours !== 'number' || !(hours >= 1 && hours <= MAX_HISTORY_HOURS))) {
+    throw new Error(`${localize('errors.bad_history_hours')}: ${hours}`);
+  }
+}
+
+/** What the overview card does when the config says nothing. */
 export const OVERVIEW_DEFAULTS = {
+  show_server_info: false,
   show_history: true,
+  history_hours: 1,
   show_guests: true,
   show_storage: true,
   show_ups: true,
@@ -239,6 +250,7 @@ export const OVERVIEW_DEFAULTS = {
 
 /** The overview card's switches, in the order its editor offers them. */
 export const OVERVIEW_TOGGLES = [
+  'show_server_info',
   'show_history',
   'show_guests',
   'show_storage',
@@ -262,11 +274,15 @@ export function normalizeOverviewConfig(config: MosOverviewCardConfig): MosOverv
     throw new Error(`${localize('errors.not_a_string')}: navigation_path`);
   }
 
-  return { ...OVERVIEW_DEFAULTS, ...config };
-}
+  checkHistoryHours(config.history_hours);
 
-/** The longest course the detail card draws, in hours. */
-export const MAX_HISTORY_HOURS = 24;
+  return {
+    ...OVERVIEW_DEFAULTS,
+    pool_tap_action: { action: 'more-info' },
+    server_tap_action: { action: 'none' },
+    ...config,
+  };
+}
 
 /** What the detail card does when the config says nothing. */
 export const DETAIL_DEFAULTS = {
@@ -370,11 +386,7 @@ export function normalizeDetailConfig(config: MosDetailCardConfig): MosDetailCar
     throw new Error(`${localize('errors.not_a_string')}: device_id`);
   }
 
-  const hours = config.history_hours;
-
-  if (hours !== undefined && (typeof hours !== 'number' || !(hours >= 1 && hours <= MAX_HISTORY_HOURS))) {
-    throw new Error(`${localize('errors.bad_history_hours')}: ${hours}`);
-  }
+  checkHistoryHours(config.history_hours);
 
   return { ...DETAIL_DEFAULTS, tap_action: { action: 'more-info' }, ...config };
 }

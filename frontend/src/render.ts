@@ -174,6 +174,7 @@ export function renderServerTile(
   hass: HomeAssistant,
   metric: RowMetric<ServerMetricRef>,
   samples?: readonly Sample[],
+  windowMs?: number,
 ): TemplateResult | undefined {
   const stateObj = readableState(hass, metric.entity);
 
@@ -182,7 +183,7 @@ export function renderServerTile(
   }
 
   const percent = metric.ref.gauge ? gaugePercent(stateObj.state) : undefined;
-  const path = samples ? sparklinePath(samples, Date.now(), SPARK_WIDTH, SPARK_HEIGHT) : undefined;
+  const path = samples ? sparklinePath(samples, Date.now(), SPARK_WIDTH, SPARK_HEIGHT, { windowMs }) : undefined;
   const severity = percent === undefined ? '' : `severity-${severityFor(percent, metric.ref.inverse)}`;
 
   return html`

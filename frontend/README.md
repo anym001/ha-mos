@@ -210,7 +210,7 @@ tap_action:
 ### Overview card
 
 The bundle carries a second card for a server at a glance, with no row per device: its load,
-one tile per guest kind with how many run, how many wait on an update and what they use, the
+one tile per guest kind with how many run, wait on an update or report a fault and what they use, the
 pools as bars, one line for the disks, the UPS and the services.
 
 ```yaml
@@ -221,21 +221,46 @@ navigation_path: /mos/[[kind]]
 | <img src="assets/overview-card-light.png" width="400" alt="The overview card on a light theme"> | <img src="assets/overview-card-dark.png" width="400" alt="The overview card on a dark theme"> |
 | :---------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------: |
 
-| Name              | Type    | Description                                                            | Default     |
-| ----------------- | ------- | ---------------------------------------------------------------------- | ----------- |
-| `type`            | string  | **Required.** `custom:mos-overview-card`                               |             |
-| `title`           | string  | Card heading. Omit for none; each server is headed by its name anyway. | none        |
-| `server`          | string  | Device id of the MOS server to show. Omit for every server.            | all servers |
-| `show_history`    | boolean | Draw the last hour of CPU load and memory beside their rings.          | `true`      |
-| `show_guests`     | boolean | One tile per guest kind.                                               | `true`      |
-| `show_storage`    | boolean | The pools as bars and one line for the disks.                          | `true`      |
-| `show_ups`        | boolean | The UPS with its status, battery, runtime and load.                    | `true`      |
-| `show_services`   | boolean | SSH, Samba, NFS, Tailscale and NetBird as chips.                       | `true`      |
-| `navigation_path` | string  | Where a tap on a guest kind leads; `[[kind]]` becomes its `model_id`.  | no tap      |
+| Name                | Type    | Description                                                            | Default             |
+| ------------------- | ------- | ---------------------------------------------------------------------- | ------------------- |
+| `type`              | string  | **Required.** `custom:mos-overview-card`                               |                     |
+| `title`             | string  | Card heading. Omit for none; each server is headed by its name anyway. | none                |
+| `server`            | string  | Device id of the MOS server to show. Omit for every server.            | all servers         |
+| `show_server_info`  | boolean | MOS version, operating system, kernel and CPU under the name.          | `false`             |
+| `show_history`      | boolean | Draw the course of CPU load and memory beside their rings.             | `true`              |
+| `history_hours`     | number  | How far that course goes back, 1 to 24 hours.                          | `1`                 |
+| `show_guests`       | boolean | One tile per guest kind.                                               | `true`              |
+| `show_storage`      | boolean | The pools as bars and one line for the disks.                          | `true`              |
+| `show_ups`          | boolean | The UPS with its status, battery, runtime and load.                    | `true`              |
+| `show_services`     | boolean | SSH, Samba, NFS, Tailscale and NetBird as chips.                       | `true`              |
+| `navigation_path`   | string  | Where a tap on a guest kind leads; `[[kind]]` becomes its `model_id`.  | no tap              |
+| `server_tap_action` | object  | Action for a tap on the server's name and load.                        | `action: none`      |
+| `pool_tap_action`   | object  | Action for a tap on a pool.                                            | `action: more-info` |
+
+Both actions also come as `server_hold_action` and `server_double_tap_action`, `pool_hold_action`
+and `pool_double_tap_action`, which do nothing by default. They take the
+[placeholders](#actions) of a row, so one popup serves every pool and server:
+
+```yaml
+type: custom:mos-overview-card
+pool_tap_action: &details
+  action: fire-dom-event
+  browser_mod:
+    service: browser_mod.popup
+    data:
+      title: '[[name]]'
+      content:
+        type: custom:mos-detail-card
+        device_id: '[[device_id]]'
+server_tap_action: *details
+```
+
+Here `[[kind]]` is `storage_pool` or `server`, `[[power]]` is empty, and `[[entity]]` is the pool's
+usage or the server's boot time.
 
 A kind's memory is the server's own total for it (`memory_docker`, `memory_lxc`, `memory_vms`),
 so Compose stacks, which run as Docker containers, show none of their own. Its CPU is the guests'
-usage added up. A tap on a pool or the UPS opens its more-info dialog.
+usage added up. A tap on the UPS opens its more-info dialog.
 
 ### Detail card
 

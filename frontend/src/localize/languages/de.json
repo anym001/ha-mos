@@ -157,7 +157,17 @@
     "show_ups": "USV anzeigen",
     "show_services": "Dienste anzeigen",
     "navigation_path": "Tippen auf eine Gast-Art öffnet",
-    "navigation_path_hint": "Ein Dashboard-Pfad, zum Beispiel /mos/container. [[kind]] wird durch die Art ersetzt, etwa docker_container. Leer lassen für kein Tippen."
+    "navigation_path_hint": "Ein Dashboard-Pfad, zum Beispiel /mos/container. [[kind]] wird durch die Art ersetzt, etwa docker_container. Leer lassen für kein Tippen.",
+    "show_server_info": "Version, Betriebssystem und CPU anzeigen",
+    "history_hours": "Verlauf in Stunden",
+    "server_actions": "Aktionen auf dem Server",
+    "server_tap_action": "Aktion bei Tippen",
+    "server_hold_action": "Aktion bei Gedrückthalten",
+    "server_double_tap_action": "Aktion bei Doppeltippen",
+    "pool_actions": "Aktionen auf einem Speicherpool",
+    "pool_tap_action": "Aktion bei Tippen",
+    "pool_hold_action": "Aktion bei Gedrückthalten",
+    "pool_double_tap_action": "Aktion bei Doppeltippen"
   },
   "detail": {
     "no_device": "Wähle ein Gerät aus",
