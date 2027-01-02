@@ -6,13 +6,14 @@ import { fireEvent, handleAction, hasAction } from 'custom-card-helpers';
 import type { ActionHandlerEvent, HomeAssistant, LovelaceCardEditor } from 'custom-card-helpers';
 
 import type { LovelaceGridOptions, MosDetailCardConfig } from './types';
-import { KIND_INFO, subscribeDeviceRegistry, subscribeEntityRegistry } from './devices';
+import { KIND_INFO, isUnavailableState, subscribeDeviceRegistry, subscribeEntityRegistry } from './devices';
 import type { DeviceRegistryEntry, EntityRegistryEntry, RowMetric } from './devices';
 import { DETAIL_DEFAULTS, normalizeDetailConfig } from './config';
-import { guestFacts, isGuestKind, resolveGuest, scaleTop, shareOf, versionStep } from './detail';
-import type { DetailMiss, GuestDetail, GuestFacts } from './detail';
+import { celsius, isGuestKind, poolDisks, resolveDevice, scaleTop, shareOf, stateFacts, versionStep } from './detail';
+import type { DetailMiss, DeviceDetail, DiskDetail, StateFacts } from './detail';
 import { moreInfoEntity, showsMeasurements, toneFor } from './rows';
 import { gaugePercent, severityFor } from './gauge';
+import { activeProblems } from './overview';
 import { peakOf, sparklinePath } from './history';
 import { HistoryLoader } from './history-loader';
 import type { HistoryMap } from './history-loader';
@@ -26,10 +27,13 @@ import {
   formatNumber,
   formatState,
   readableState,
+  renderBar,
   renderFigure,
   renderGauge,
   renderLinkButton,
   renderPowerButton,
+  renderServices,
+  renderUptime,
   summaryStyles,
 } from './render';
 import { actionHandler } from './action-handler-directive';
@@ -41,16 +45,18 @@ const pickerWindow = window as unknown as Window & { customCards?: CustomCardEnt
 pickerWindow.customCards = announceCard(pickerWindow.customCards, {
   type: 'mos-detail-card',
   name: 'MOS NAS Detail',
-  description: 'One container, Compose stack or VM: state, load with its history, updates and controls',
+  description: 'One guest, pool, disk or the server: state, history, updates, temperatures and controls',
 });
 
 const HOUR_MS = 60 * 60 * 1000;
+
+const SERVER_ICON = 'mdi:nas';
 
 /** `hass.devices`, which `custom-card-helpers` predates. */
 type HassWithDevices = HomeAssistant & { devices?: Record<string, DeviceRegistryEntry> };
 
 /**
- * One guest with everything the integration knows about it. Made for a popup
+ * One device with everything the integration knows about it. Made for a popup
  * opened from a row of the list card, and as much at home on a dashboard.
  *
  * After the detail card in AzAel76's ha-mos-card-addons (MIT).
@@ -93,11 +99,11 @@ export class MosDetailCard extends LitElement {
 
   private unsubscribe: UnsubscribeFunc[] = [];
 
-  private guestCache?: {
+  private detailCache?: {
     devices: DeviceRegistryEntry[];
     entities: EntityRegistryEntry[];
     deviceId: string;
-    guest: GuestDetail | DetailMiss;
+    detail: DeviceDetail | DetailMiss;
   };
 
   public setConfig(config: MosDetailCardConfig): void {
@@ -146,12 +152,12 @@ export class MosDetailCard extends LitElement {
       this.subscribeRegistries();
     }
 
-    const guest = this.guest();
+    const detail = this.detail();
 
-    if (typeof guest === 'object' && this.config.show_stats && this.config.show_history) {
+    if (typeof detail === 'object' && this.config.show_stats && this.config.show_history) {
       this.historyLoader.request(
         this.hass,
-        guest.metrics.filter((metric) => !metric.ref.over).map((metric) => metric.entity.entity_id),
+        detail.metrics.filter((metric) => !metric.ref.over).map((metric) => metric.entity.entity_id),
       );
     }
   }
@@ -180,11 +186,11 @@ export class MosDetailCard extends LitElement {
       return true;
     }
 
-    const guest = this.guest();
+    const detail = this.detail();
 
     return (
-      typeof guest === 'object' &&
-      guest.entityIds.some((entityId) => oldHass.states[entityId] !== this.hass.states[entityId])
+      typeof detail === 'object' &&
+      detail.entityIds.some((entityId) => oldHass.states[entityId] !== this.hass.states[entityId])
     );
   }
 
@@ -218,8 +224,8 @@ export class MosDetailCard extends LitElement {
     return loader;
   }
 
-  /** The configured guest, memoized on the registries; undefined while there is nothing to resolve. */
-  private guest(): GuestDetail | DetailMiss | undefined {
+  /** The configured device, memoized on the registries; undefined while there is nothing to resolve. */
+  private detail(): DeviceDetail | DetailMiss | undefined {
     const { devices, entities } = this;
     const deviceId = this.config.device_id;
 
@@ -227,16 +233,16 @@ export class MosDetailCard extends LitElement {
       return undefined;
     }
 
-    const cache = this.guestCache;
+    const cache = this.detailCache;
 
     if (cache && cache.devices === devices && cache.entities === entities && cache.deviceId === deviceId) {
-      return cache.guest;
+      return cache.detail;
     }
 
-    const guest = resolveGuest(devices, entities, deviceId);
-    this.guestCache = { devices, entities, deviceId, guest };
+    const detail = resolveDevice(devices, entities, deviceId);
+    this.detailCache = { devices, entities, deviceId, detail };
 
-    return guest;
+    return detail;
   }
 
   protected render(): TemplateResult {
@@ -248,32 +254,35 @@ export class MosDetailCard extends LitElement {
       return this.renderNotice('detail.no_device');
     }
 
-    const guest = this.guest();
+    const detail = this.detail();
 
-    if (!guest) {
+    if (!detail) {
       return this.renderNotice('common.loading');
     }
 
-    return typeof guest === 'string' ? this.renderNotice(`detail.${guest}`) : this.renderGuest(guest);
+    return typeof detail === 'string' ? this.renderNotice(`detail.${detail}`) : this.renderDevice(detail);
   }
 
   private renderNotice(key: string): TemplateResult {
     return html`<div class="notice">${localize(key)}</div>`;
   }
 
-  private renderGuest(guest: GuestDetail): TemplateResult {
-    const stateObj = this.stateOf(guest.state);
-    const facts = guestFacts(stateObj?.attributes);
+  private renderDevice(detail: DeviceDetail): TemplateResult {
+    const stateObj = this.stateOf(detail.state);
+    const facts = stateFacts(stateObj?.attributes);
+    const isServer = detail.kind === 'server';
+    const tone = detail.kind === 'server' ? 'neutral' : toneFor(detail.kind, stateObj?.state);
+    const measured = detail.kind === 'server' || showsMeasurements(detail.kind, stateObj?.state);
 
     return html`
-      <div class="guest tone-${toneFor(guest.kind, stateObj?.state)}">
-        ${this.renderHead(guest, facts, stateObj)} ${this.renderInstall(guest)}
-        ${this.config.show_status ? this.renderStatus(guest) : nothing}
-        ${
-          this.config.show_stats && showsMeasurements(guest.kind, stateObj?.state) ? this.renderMetrics(guest) : nothing
-        }
-        ${this.config.show_identity ? this.renderFacts(guest, facts) : nothing}
+      <div class="device tone-${tone}">
+        ${this.renderHead(detail, facts, stateObj)} ${this.renderInstall(detail)}
+        ${this.config.show_status ? this.renderStatus(detail) : nothing}
+        ${this.config.show_stats && measured ? this.renderMetrics(detail) : nothing}
+        ${this.config.show_identity ? this.renderFacts(detail, facts) : nothing}
         ${this.config.show_containers ? this.renderContainers(facts) : nothing}
+        ${detail.kind === 'storage_pool' && this.config.show_pool_disks ? this.renderPoolDisks(detail, stateObj) : nothing}
+        ${isServer && this.config.show_stats ? this.renderTemperatures(detail) : nothing}
       </div>
     `;
   }
@@ -282,14 +291,20 @@ export class MosDetailCard extends LitElement {
     return entity ? this.hass?.states[entity.entity_id] : undefined;
   }
 
-  private nameOf(guest: GuestDetail): string {
-    return this.config.title || guest.name;
+  private nameOf(detail: DeviceDetail): string {
+    return this.config.title || detail.name;
   }
 
-  /** Who the guest is and how it is doing, with the two controls at the end of the line. */
-  private renderHead(guest: GuestDetail, facts: GuestFacts, stateObj?: HassEntity): TemplateResult {
-    const switchObj = this.config.show_power_toggle ? this.stateOf(guest.power) : undefined;
-    const origin = [localize(`detail.kind.${guest.kind}`), guest.serverName].filter(Boolean).join(' · ');
+  /** What the device is and how it is doing, with the two controls at the end of the line. */
+  private renderHead(detail: DeviceDetail, facts: StateFacts, stateObj?: HassEntity): TemplateResult | typeof nothing {
+    const switchObj = this.config.show_power_toggle ? this.stateOf(detail.power) : undefined;
+    const link = renderLinkButton(facts.webUiUrl, detail.device);
+
+    if (!this.config.show_identity && !switchObj && link === nothing) {
+      return nothing;
+    }
+
+    const origin = [localize(`detail.kind.${detail.kind}`), detail.serverName].filter(Boolean).join(' · ');
 
     return html`
       <div class="head">
@@ -299,24 +314,29 @@ export class MosDetailCard extends LitElement {
                 class="identity"
                 role="button"
                 tabindex="0"
-                @action=${(ev: ActionHandlerEvent) => this.handleAction(ev, guest)}
+                @action=${(ev: ActionHandlerEvent) => this.handleAction(ev, detail)}
                 ${actionHandler({
                   hasHold: hasAction(this.config.hold_action),
                   hasDoubleClick: hasAction(this.config.double_tap_action),
                 })}
               >
-                ${this.renderArtwork(guest, stateObj)}
+                ${this.renderArtwork(detail, stateObj)}
                 <div class="text">
-                  <span class="name" title=${this.nameOf(guest)}>${this.nameOf(guest)}</span>
+                  <span class="name" title=${this.nameOf(detail)}>${this.nameOf(detail)}</span>
                   <span class="line"
-                    ><span class="state">${formatState(this.hass, stateObj)}</span>
-                    <span class="origin">· ${origin}</span></span
+                    >${
+                      this.stateIsHeadline(detail, stateObj)
+                        ? html`<span class="state">${formatState(this.hass, stateObj)}</span>
+                            <span class="origin">· ${origin}</span>`
+                        : html`<span class="origin">${origin}</span>`
+                    }
+                    ${renderUptime(this.hass, detail.bootTime)}</span
                   >
                 </div>
               </div>`
             : html`<span class="spacer"></span>`
         }
-        ${renderLinkButton(facts.webUiUrl, guest.device)}
+        ${link}
         ${
           switchObj
             ? renderPowerButton(switchObj, this.pending.has(switchObj.entity_id), () =>
@@ -324,7 +344,8 @@ export class MosDetailCard extends LitElement {
                   this.hass,
                   switchObj.entity_id,
                   () =>
-                    !this.config.confirm_stop || confirm(localize('common.confirm_stop', '{name}', this.nameOf(guest))),
+                    !this.config.confirm_stop ||
+                    confirm(localize('common.confirm_stop', '{name}', this.nameOf(detail))),
                 ),
               )
             : nothing
@@ -333,17 +354,23 @@ export class MosDetailCard extends LitElement {
     `;
   }
 
-  private renderArtwork(guest: GuestDetail, stateObj?: HassEntity): TemplateResult {
+  /** A pool's state is how full it is, which its measurements show; a server has none. */
+  private stateIsHeadline(detail: DeviceDetail, stateObj?: HassEntity): boolean {
+    return detail.kind !== 'server' && (detail.kind !== 'storage_pool' || isUnavailableState(stateObj?.state));
+  }
+
+  private renderArtwork(detail: DeviceDetail, stateObj?: HassEntity): TemplateResult {
     const picture = stateObj?.attributes.entity_picture;
+    const fallback = detail.kind === 'server' ? SERVER_ICON : KIND_INFO[detail.kind].icon;
 
     return picture
       ? html`<img class="icon picture" src=${picture} alt="" />`
-      : html`<ha-icon class="icon" .icon=${stateObj?.attributes.icon || KIND_INFO[guest.kind].icon}></ha-icon>`;
+      : html`<ha-icon class="icon" .icon=${stateObj?.attributes.icon || fallback}></ha-icon>`;
   }
 
   /** The waiting update as a line of its own with the button that installs it. */
-  private renderInstall(guest: GuestDetail): TemplateResult | typeof nothing {
-    const stateObj = this.installable(guest);
+  private renderInstall(detail: DeviceDetail): TemplateResult | typeof nothing {
+    const stateObj = this.installable(detail);
 
     if (!stateObj) {
       return nothing;
@@ -353,8 +380,8 @@ export class MosDetailCard extends LitElement {
     // Home Assistant's own updates page.
     const busy = this.installing === stateObj.entity_id || Boolean(stateObj.attributes.in_progress);
     const step = versionStep(
-      readableState(this.hass, guest.installedVersion)?.state,
-      readableState(this.hass, guest.latestVersion)?.state,
+      readableState(this.hass, detail.installedVersion)?.state,
+      readableState(this.hass, detail.latestVersion)?.state,
     );
 
     return html`
@@ -367,7 +394,7 @@ export class MosDetailCard extends LitElement {
         ${
           busy
             ? html`<span class="spinner" role="progressbar"></span>`
-            : html`<button class="install-button" @click=${() => this.install(guest, stateObj.entity_id)}>
+            : html`<button class="install-button" @click=${() => this.install(detail, stateObj.entity_id)}>
                 ${localize('detail.install')}
               </button>`
         }
@@ -376,14 +403,14 @@ export class MosDetailCard extends LitElement {
   }
 
   /** The update entity with something to install or an installation running, if the button is asked for. */
-  private installable(guest: GuestDetail): HassEntity | undefined {
-    const stateObj = this.config.show_update_button ? readableState(this.hass, guest.install) : undefined;
+  private installable(detail: DeviceDetail): HassEntity | undefined {
+    const stateObj = this.config.show_update_button ? readableState(this.hass, detail.install) : undefined;
 
     return stateObj && (stateObj.state === 'on' || stateObj.attributes.in_progress) ? stateObj : undefined;
   }
 
-  private install(guest: GuestDetail, entityId: string): void {
-    if (!confirm(localize('detail.confirm_install', '{name}', this.nameOf(guest)))) {
+  private install(detail: DeviceDetail, entityId: string): void {
+    if (!confirm(localize('detail.confirm_install', '{name}', this.nameOf(detail)))) {
       return;
     }
 
@@ -399,29 +426,29 @@ export class MosDetailCard extends LitElement {
     this.hass.callService('update', 'install', { entity_id: entityId }).then(done, done);
   }
 
-  /** What is wrong, whether an update waits, and whether the guest starts with the server. */
-  private renderStatus(guest: GuestDetail): TemplateResult | typeof nothing {
+  /** What is wrong, what is running, whether an update waits, and what starts with or runs on the server. */
+  private renderStatus(detail: DeviceDetail): TemplateResult {
     const badges: TemplateResult[] = [];
 
-    for (const entity of guest.problems) {
+    for (const entity of detail.problems) {
       const stateObj = this.stateOf(entity);
 
       if (stateObj?.attributes.device_class === 'problem' && stateObj.state === 'on') {
-        badges.push(
-          this.renderBadge(
-            'problem',
-            'mdi:alert',
-            `${entityLabel(guest.device, stateObj)}: ${formatState(this.hass, stateObj)}`,
-          ),
-        );
+        badges.push(this.renderBadge('problem', 'mdi:alert', entityLabel(detail.device, stateObj)));
       }
     }
 
-    if (this.stateOf(guest.update)?.state === 'on' && !this.installable(guest)) {
+    for (const activity of detail.activities) {
+      if (this.stateOf(activity.entity)?.state === 'on') {
+        badges.push(this.renderBadge('activity', activity.ref.icon, localize(`metrics.${activity.ref.label}`)));
+      }
+    }
+
+    if (this.stateOf(detail.update)?.state === 'on' && !this.installable(detail)) {
       badges.push(this.renderBadge('update', 'mdi:package-up', localize('common.update_available')));
     }
 
-    const autostart = readableState(this.hass, guest.autostart)?.state;
+    const autostart = readableState(this.hass, detail.autostart)?.state;
 
     if (autostart) {
       const on = autostart === 'on';
@@ -435,16 +462,17 @@ export class MosDetailCard extends LitElement {
       );
     }
 
-    return badges.length ? html`<div class="badges">${badges}</div>` : nothing;
+    return html`${badges.length ? html`<div class="badges">${badges}</div>` : nothing}
+    ${renderServices(this.hass, detail.services)}`;
   }
 
   private renderBadge(tone: string, icon: string, label: string): TemplateResult {
     return html`<span class="badge ${tone}"><ha-icon .icon=${icon}></ha-icon>${label}</span>`;
   }
 
-  private renderMetrics(guest: GuestDetail): TemplateResult | typeof nothing {
-    const rows = guest.metrics
-      .map((metric) => this.renderMetric(guest, metric))
+  private renderMetrics(detail: DeviceDetail): TemplateResult | typeof nothing {
+    const rows = detail.metrics
+      .map((metric) => this.renderMetric(detail, metric))
       .filter((row): row is TemplateResult => row !== undefined);
 
     return rows.length ? html`<div class="metrics">${rows}</div>` : nothing;
@@ -454,24 +482,20 @@ export class MosDetailCard extends LitElement {
    * One measurement: a ring where it is a share of something, its figure, and
    * its course. Left out while the server cannot report it.
    */
-  private renderMetric(guest: GuestDetail, metric: RowMetric): TemplateResult | undefined {
+  private renderMetric(detail: DeviceDetail, metric: RowMetric): TemplateResult | undefined {
     const stateObj = readableState(this.hass, metric.entity);
 
     if (!stateObj) {
       return undefined;
     }
 
-    const isMemory = metric.ref.label === 'memory';
     const total = readableState(this.hass, metric.over);
     const unit = stateObj.attributes.unit_of_measurement as string | undefined;
-    const percent = isMemory
-      ? shareOf(stateObj, this.stateOf(guest.serverMemory))
-      : unit === '%'
-        ? gaugePercent(stateObj.state)
-        : undefined;
+    const share = metric.ref.label === 'memory' ? shareOf(stateObj, this.stateOf(detail.serverMemory)) : undefined;
+    const percent = unit === '%' ? gaugePercent(stateObj.state) : share;
     const title =
-      isMemory && percent !== undefined
-        ? localize('detail.share_of_server', '{percent}', `${formatNumber(this.hass, percent)} %`)
+      share !== undefined
+        ? localize('detail.share_of_server', '{percent}', `${formatNumber(this.hass, share)} %`)
         : formatState(this.hass, stateObj);
 
     return html`
@@ -530,11 +554,18 @@ export class MosDetailCard extends LitElement {
     `;
   }
 
-  private renderFacts(guest: GuestDetail, facts: GuestFacts): TemplateResult | typeof nothing {
+  private renderFacts(detail: DeviceDetail, facts: StateFacts): TemplateResult | typeof nothing {
     const rows: Array<[string, string | undefined]> = [
       ['image', facts.image],
-      ['version', readableState(this.hass, guest.installedVersion)?.state],
+      ['version', readableState(this.hass, detail.installedVersion)?.state],
       ['network', facts.network],
+      ...detail.facts.map((fact): [string, string | undefined] => {
+        const stateObj = readableState(this.hass, fact.entity);
+
+        return [fact.ref.label, stateObj && formatState(this.hass, stateObj)];
+      }),
+      ['raid', facts.raid],
+      ['serial', detail.kind === 'disk' ? (detail.device.serial_number ?? undefined) : undefined],
     ];
     const known = rows.filter((row): row is [string, string] => row[1] !== undefined);
 
@@ -555,7 +586,7 @@ export class MosDetailCard extends LitElement {
   }
 
   /** What a Compose stack consists of; empty for every other kind. */
-  private renderContainers(facts: GuestFacts): TemplateResult[] {
+  private renderContainers(facts: StateFacts): TemplateResult[] {
     return (['containers', 'images'] as const)
       .filter((key) => facts[key].length)
       .map(
@@ -568,15 +599,129 @@ export class MosDetailCard extends LitElement {
       );
   }
 
+  /** The disks a pool is made of, each with how full and how warm it is. */
+  private renderPoolDisks(detail: DeviceDetail, stateObj?: HassEntity): TemplateResult[] {
+    const { data, parity } = poolDisks(detail.disks, stateObj?.attributes);
+
+    return (
+      [
+        ['disks', data],
+        ['parity', parity],
+      ] as const
+    )
+      .filter(([, disks]) => disks.length)
+      .map(
+        ([key, disks]) => html`
+          <div class="heading">${localize(`detail.${key}`)}</div>
+          <div class="metrics">${disks.map((disk) => this.renderDisk(disk))}</div>
+        `,
+      );
+  }
+
+  private renderDisk(disk: DiskDetail): TemplateResult {
+    const usage = readableState(this.hass, disk.usage);
+    const percent = usage && gaugePercent(usage.state);
+    const temperature = readableState(this.hass, disk.temperature);
+    const facts = [disk.model, disk.size, disk.state].flatMap((entity) => {
+      const stateObj = readableState(this.hass, entity);
+
+      return stateObj ? [formatState(this.hass, stateObj)] : [];
+    });
+    const faulty = activeProblems((entityId) => this.hass.states[entityId], disk.problems) > 0;
+
+    return this.renderBarRow(
+      disk.state,
+      html`${faulty ? html`<ha-icon class="fault" icon="mdi:alert"></ha-icon>` : nothing}${disk.name}`,
+      html`${temperature ? renderFigure(this.hass, temperature) : nothing}
+      ${usage ? renderFigure(this.hass, usage) : nothing}`,
+      percent === undefined ? nothing : renderBar(percent),
+      facts.join(' · '),
+    );
+  }
+
+  /** The temperatures beside the CPU's own: its average and maximum, the hardware sensors' and the disks'. */
+  private renderTemperatures(detail: DeviceDetail): TemplateResult[] {
+    const named = (entity: EntityRegistryEntry): [EntityRegistryEntry, string] => {
+      const stateObj = this.stateOf(entity);
+
+      // The integration puts this word in front of every hardware sensor.
+      return [entity, stateObj ? entityLabel(detail.device, stateObj).replace(/^Sensor /, '') : ''];
+    };
+    const byLabel = ([, a]: [unknown, string], [, b]: [unknown, string]) =>
+      a.localeCompare(b, undefined, { numeric: true });
+    const groups: Array<[string, Array<[EntityRegistryEntry, string]>]> = [
+      ['cpu', detail.cpuTemperatures.map(named)],
+      ['hardware', this.config.show_hardware_sensors ? detail.hardware.map(named).sort(byLabel) : []],
+      [
+        'disks',
+        detail.disks.flatMap((disk): Array<[EntityRegistryEntry, string]> =>
+          disk.temperature ? [[disk.temperature, disk.name]] : [],
+        ),
+      ],
+    ];
+
+    return groups.flatMap(([key, readings]) => {
+      const rows = readings.flatMap(([entity, label]) => this.renderTemperature(entity, label) ?? []);
+
+      return rows.length
+        ? [
+            html`<div class="heading">${localize(`detail.temperatures.${key}`)}</div>
+              <div class="metrics">${rows}</div>`,
+          ]
+        : [];
+    });
+  }
+
   /**
-   * Run a configured action on the guest. `toggle` means its switch, and a
+   * One temperature as a bar up to 100 °C. In one colour rather than the
+   * severity scale: what is hot depends on the part, and none reports its limit.
+   */
+  private renderTemperature(entity: EntityRegistryEntry, label: string): TemplateResult | undefined {
+    const stateObj = readableState(this.hass, entity);
+    const degrees = stateObj?.attributes.device_class === 'temperature' ? celsius(stateObj) : undefined;
+
+    return stateObj && degrees !== undefined
+      ? this.renderBarRow(
+          entity,
+          label,
+          renderFigure(this.hass, stateObj),
+          renderBar(Math.min(100, Math.max(0, degrees)), 'temperature'),
+        )
+      : undefined;
+  }
+
+  /** A name and its figures over a bar; a press opens the entity behind them. */
+  private renderBarRow(
+    entity: EntityRegistryEntry | undefined,
+    name: TemplateResult | string,
+    figures: TemplateResult,
+    bar: TemplateResult | typeof nothing,
+    line = '',
+  ): TemplateResult {
+    return html`
+      <button
+        class="bar-row"
+        ?disabled=${!entity}
+        @click=${() => entity && fireEvent(this, 'hass-more-info', { entityId: entity.entity_id })}
+      >
+        <span class="bar-head">
+          <span class="bar-name">${name}</span>
+          <span class="bar-figures">${figures}</span>
+        </span>
+        ${line ? html`<span class="bar-line">${line}</span>` : nothing} ${bar}
+      </button>
+    `;
+  }
+
+  /**
+   * Run a configured action on the device. `toggle` means its switch, and a
    * `more-info` may name an entity of its own; both as on the list card.
    */
-  private handleAction(ev: ActionHandlerEvent, guest: GuestDetail): void {
+  private handleAction(ev: ActionHandlerEvent, detail: DeviceDetail): void {
     const { tap_action, hold_action, double_tap_action } = this.config;
     const gesture = ev.detail.action;
     const configured = gesture === 'hold' ? hold_action : gesture === 'double_tap' ? double_tap_action : tap_action;
-    const own = configured?.action === 'toggle' ? guest.power : guest.state;
+    const own = configured?.action === 'toggle' ? detail.power : (detail.state ?? detail.bootTime);
     const entity = moreInfoEntity(configured, {}) ?? own?.entity_id;
 
     if (configured?.action === 'toggle' && !entity) {
@@ -601,7 +746,7 @@ export class MosDetailCard extends LitElement {
           padding: 16px;
         }
 
-        .guest {
+        .device {
           display: flex;
           flex-direction: column;
           gap: 14px;
@@ -729,6 +874,7 @@ export class MosDetailCard extends LitElement {
         }
 
         .install-button:focus-visible,
+        .bar-row:focus-visible,
         .metric:focus-visible {
           outline: 2px solid var(--primary-color);
           outline-offset: 1px;
@@ -766,6 +912,10 @@ export class MosDetailCard extends LitElement {
           --badge-color: var(--warning-color, #ffa726);
         }
 
+        .badge.activity {
+          --badge-color: var(--info-color, #039be5);
+        }
+
         .badge.on {
           --badge-color: var(--success-color, #43a047);
         }
@@ -793,6 +943,69 @@ export class MosDetailCard extends LitElement {
             var(--primary-text-color) 7%,
             var(--ha-card-background, var(--card-background-color))
           );
+        }
+
+        .bar-row {
+          display: block;
+          width: 100%;
+          padding: 8px 12px 10px;
+          border: none;
+          border-radius: 12px;
+          cursor: pointer;
+          font: inherit;
+          text-align: start;
+          color: inherit;
+          background: color-mix(
+            in srgb,
+            var(--primary-text-color) 7%,
+            var(--ha-card-background, var(--card-background-color))
+          );
+        }
+
+        .bar-row:disabled {
+          cursor: default;
+        }
+
+        .bar-head {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: 12px;
+        }
+
+        .bar-name {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .bar-figures {
+          display: flex;
+          flex: none;
+          gap: 12px;
+          font-weight: 500;
+        }
+
+        .bar-line {
+          display: block;
+          overflow-wrap: anywhere;
+          font-size: 0.85em;
+          color: var(--secondary-text-color);
+        }
+
+        .bar.temperature {
+          --gauge-color: var(--primary-color);
+        }
+
+        .fault {
+          margin-right: 4px;
+          color: var(--error-color, #db4437);
+          --mdc-icon-size: 16px;
+        }
+
+        .services {
+          margin: 0;
         }
 
         .metric .tile-text {

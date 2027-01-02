@@ -147,6 +147,11 @@ export function renderGauge(percent: number, className = 'gauge', inverse = fals
   `;
 }
 
+/** How full something is, as a bar in the ring's own colours unless told otherwise. */
+export function renderBar(percent: number, className = `severity-${severityFor(percent)}`): TemplateResult {
+  return html`<div class="bar ${className}"><div class="bar-fill" style="width: ${percent}%"></div></div>`;
+}
+
 /** A figure with what it is in front of it: a ring for a percentage, its icon otherwise. */
 export function renderChip(ref: MetricRef, stateObj: HassEntity, figure: TemplateResult): TemplateResult {
   const percent = stateObj.attributes.unit_of_measurement === '%' ? gaugePercent(stateObj.state) : undefined;
@@ -554,6 +559,21 @@ export const summaryStyles = css`
     --gauge-color: var(--red-color, #e53935);
   }
 
+  .bar {
+    height: 6px;
+    margin-top: 8px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--divider-color, rgba(127, 127, 127, 0.25));
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--gauge-color);
+    transition: width 0.3s ease;
+  }
+
   .services {
     display: flex;
     flex-wrap: wrap;
@@ -613,7 +633,8 @@ export const summaryStyles = css`
 
   @media (prefers-reduced-motion: reduce) {
     .gauge .value,
-    .mini-gauge .value {
+    .mini-gauge .value,
+    .bar-fill {
       transition: none;
     }
   }

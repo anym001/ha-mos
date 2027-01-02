@@ -18,6 +18,7 @@ export const device = (over: Partial<DeviceRegistryEntry> & { id: string }): Dev
   model: null,
   model_id: null,
   manufacturer: 'MOS',
+  serial_number: null,
   via_device_id: null,
   configuration_url: null,
   area_id: null,

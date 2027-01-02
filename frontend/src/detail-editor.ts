@@ -7,10 +7,10 @@ import type { UnsubscribeFunc } from 'home-assistant-js-websocket';
 
 import type { MosDetailCardConfig } from './types';
 import { subscribeDeviceRegistry } from './devices';
-import type { DeviceRegistryEntry, MosDeviceKind } from './devices';
+import type { DeviceRegistryEntry } from './devices';
 import { DETAIL_DEFAULTS, DETAIL_TOGGLES, MAX_HISTORY_HOURS, visibleDetailFields } from './config';
-import { isGuestKind } from './detail';
-import { GUEST_KINDS } from './overview';
+import { detailKind } from './detail';
+import type { DetailKind } from './detail';
 import { localize, setLanguage } from './localize/localize';
 import { defineWhenHostReady } from './register';
 
@@ -76,18 +76,17 @@ export class MosDetailCardEditor extends LitElement implements LovelaceCardEdito
     });
   }
 
-  private _kind(): MosDeviceKind | undefined {
-    const kind = this._devices.find((device) => device.id === this._config?.device_id)?.model_id;
-
-    return isGuestKind(kind) ? kind : undefined;
+  private _kind(): DetailKind | undefined {
+    return detailKind(
+      this._devices,
+      this._devices.find((device) => device.id === this._config?.device_id),
+    );
   }
 
   private _schema(data: Record<string, unknown>): FormSchema[] {
     return [
-      {
-        name: 'device_id',
-        selector: { device: { filter: GUEST_KINDS.map((kind) => ({ integration: 'mos', model_id: kind })) } },
-      },
+      // Not narrowed by `model_id`, which the server does not have.
+      { name: 'device_id', selector: { device: { filter: [{ integration: 'mos' }] } } },
       ...visibleDetailFields(this._kind(), data).map((name) => ({ name, selector: this._selector(name) })),
     ];
   }

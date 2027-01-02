@@ -308,7 +308,14 @@ describe('normalizeDetailConfig', () => {
   });
 
   it('takes the options of the card it replaces that it does not know', () => {
-    expect(() => normalizeDetailConfig({ ...base, containers_list_style: 'chips' })).not.toThrow();
+    expect(() =>
+      normalizeDetailConfig({
+        ...base,
+        containers_list_style: 'chips',
+        cpu_temp_detail_style: 'bar',
+        pool_disk_detail: 'basic',
+      }),
+    ).not.toThrow();
   });
 
   it.each([0, 25, NaN, '3'])('rejects %s hours of history', (hours) => {
@@ -333,7 +340,14 @@ describe('the detail editor', () => {
   });
 
   it('leaves out what a kind has nothing to show for', () => {
-    expect(visibleDetailFields('compose_stack', {})).toEqual([...DETAIL_EDITOR_FIELDS]);
+    const elsewhere = ['show_pool_disks', 'show_hardware_sensors'];
+
+    expect(visibleDetailFields('compose_stack', {})).toEqual(
+      DETAIL_EDITOR_FIELDS.filter((field) => !elsewhere.includes(field)),
+    );
+    expect(visibleDetailFields('storage_pool', {})).toContain('show_pool_disks');
+    expect(visibleDetailFields('server', {})).toContain('show_hardware_sensors');
+    expect(visibleDetailFields('disk', {})).not.toContain('confirm_stop');
     expect(visibleDetailFields('docker_container', {})).not.toContain('show_containers');
     expect(visibleDetailFields('docker_container', {})).toContain('show_update_button');
     expect(visibleDetailFields('virtual_machine', {})).not.toContain('show_update_button');

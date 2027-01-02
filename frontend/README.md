@@ -239,35 +239,46 @@ usage added up. A tap on a pool or the UPS opens its more-info dialog.
 
 ### Detail card
 
-A third card shows a single guest in full: a Docker container, a Compose stack, an LXC container
-or a VM. It has the start/stop button and the web link, a button for a waiting update, CPU and
-memory with their history, the image, version and network of a container, and the members and
-images of a stack.
+A third card shows a single device in full:
+
+- **A container, stack or VM:** the start/stop button and the web link, a button for a waiting
+  update, CPU and memory with their history, the image, version and network of a container, and the
+  members and images of a stack.
+- **A storage pool:** usage with its history, free space, file system, running jobs, and the data and
+  parity disks it is made of.
+- **A disk:** usage and temperature with their history, free space, model, type, size and serial
+  number.
+- **The server:** CPU, memory and temperature with their history, uptime, services, version, and the
+  temperatures of the CPU, the hardware sensors and the disks.
 
 ```yaml
 type: custom:mos-detail-card
 device_id: 1a2b3c4d5e6f7890abcdef1234567890
 ```
 
-| Name                 | Type    | Description                                                         | Default             |
-| -------------------- | ------- | ------------------------------------------------------------------- | ------------------- |
-| `type`               | string  | **Required.** `custom:mos-detail-card`                              |                     |
-| `device_id`          | string  | Device id of the guest to show. The editor offers a list.           | none                |
-| `title`              | string  | Heading instead of the device's own name.                           | device name         |
-| `show_identity`      | boolean | Icon, name, state, description, image, version and network.         | `true`              |
-| `show_stats`         | boolean | CPU, memory and, for a stack, how many containers are up.           | `true`              |
-| `show_history`       | boolean | The course of CPU and memory (needs `show_stats` and the recorder). | `true`              |
-| `history_hours`      | number  | How far the history goes back, 1 to 24 hours.                       | `3`                 |
-| `show_status`        | boolean | Badges for faults and autostart.                                    | `true`              |
-| `show_containers`    | boolean | The member containers and images of a Compose stack.                | `true`              |
-| `show_update_button` | boolean | A button that installs a waiting update, after asking.              | `true`              |
-| `show_power_toggle`  | boolean | The start/stop button.                                              | `true`              |
-| `confirm_stop`       | boolean | Ask before stopping. Starting never asks.                           | `true`              |
-| `tap_action`         | object  | Action for a tap on icon and name, applied to the guest's state.    | `action: more-info` |
-| `hold_action`        | object  | Action for a 500 ms hold there.                                     | `action: none`      |
-| `double_tap_action`  | object  | Action for a double tap there.                                      | `action: none`      |
+| Name                    | Type    | Description                                                           | Default             |
+| ----------------------- | ------- | --------------------------------------------------------------------- | ------------------- |
+| `type`                  | string  | **Required.** `custom:mos-detail-card`                                |                     |
+| `device_id`             | string  | Device id of the device to show. The editor offers a list.            | none                |
+| `title`                 | string  | Heading instead of the device's own name.                             | device name         |
+| `show_identity`         | boolean | Icon, name, state and what the device is made of.                     | `true`              |
+| `show_stats`            | boolean | The measurements, and a server's temperatures.                        | `true`              |
+| `show_history`          | boolean | The course of each measurement (needs `show_stats` and the recorder). | `true`              |
+| `history_hours`         | number  | How far the history goes back, 1 to 24 hours.                         | `3`                 |
+| `show_status`           | boolean | Badges for faults, running jobs, autostart and a server's services.   | `true`              |
+| `show_containers`       | boolean | The member containers and images of a Compose stack.                  | `true`              |
+| `show_pool_disks`       | boolean | The data and parity disks of a pool.                                  | `true`              |
+| `show_hardware_sensors` | boolean | The hardware sensors among a server's temperatures.                   | `true`              |
+| `show_update_button`    | boolean | A button that installs a waiting update, after asking.                | `true`              |
+| `show_power_toggle`     | boolean | The start/stop button.                                                | `true`              |
+| `confirm_stop`          | boolean | Ask before stopping. Starting never asks.                             | `true`              |
+| `tap_action`            | object  | Action for a tap on icon and name, applied to the device's state.     | `action: more-info` |
+| `hold_action`           | object  | Action for a 500 ms hold there.                                       | `action: none`      |
+| `double_tap_action`     | object  | Action for a double tap there.                                        | `action: none`      |
 
-- The memory ring shows the guest's share of the server's installed memory.
+- A guest's memory ring shows its share of the server's installed memory.
+- A hardware sensor can repeat the temperature of a disk or the CPU, which MOS does not mark. Turn
+  them off with `show_hardware_sensors` if yours do. Fans, voltages and power are not shown.
 - Each history line runs from zero to the highest value of its window, which is printed beside it.
 - The update button needs the integration's **Update entities** option. Without it a waiting update
   is a badge.
@@ -276,7 +287,7 @@ The card fits a popup that opens from a row of the list card. With [browser_mod]
 
 ```yaml
 type: custom:mos-card
-kinds: [docker_container, compose_stack, lxc_container, virtual_machine]
+kinds: [docker_container, compose_stack, lxc_container, virtual_machine, disk, storage_pool]
 tap_action:
   action: fire-dom-event
   browser_mod:
@@ -290,7 +301,7 @@ tap_action:
 
 Coming from the detail card of [ha-mos-card-addons][addons]? Remove that card first: both register
 the same name, and only the one that loads first works. The name and the options above carry over;
-options missing from the table are ignored, and storage pools, disks and the server are not shown.
+options missing from the table are ignored.
 
 ### Themes
 

@@ -162,7 +162,7 @@
   "detail": {
     "no_device": "Pick a device",
     "not_found": "Device not found",
-    "unsupported": "This card shows Docker containers, Compose stacks, LXC containers and VMs",
+    "unsupported": "This card shows guests, storage pools, disks and MOS servers",
     "window": "{hours} h",
     "peak": "max {value}",
     "share_of_server": "{percent} of the server's memory",
@@ -171,6 +171,22 @@
     "image": "Image",
     "version": "Version",
     "network": "Network",
+    "filesystem": "File system",
+    "raid": "RAID",
+    "model": "Model",
+    "type": "Type",
+    "size": "Size",
+    "serial": "Serial number",
+    "base_os": "Operating system",
+    "kernel": "Kernel",
+    "cpu": "CPU",
+    "disks": "Disks",
+    "parity": "Parity",
+    "temperatures": {
+      "cpu": "Temperatures: CPU",
+      "hardware": "Temperatures: hardware",
+      "disks": "Temperatures: disks"
+    },
     "autostart_on": "Autostart on",
     "autostart_off": "Autostart off",
     "install": "Update",
@@ -180,7 +196,10 @@
       "docker_container": "Docker container",
       "compose_stack": "Compose stack",
       "lxc_container": "LXC container",
-      "virtual_machine": "VM"
+      "virtual_machine": "VM",
+      "disk": "Disk",
+      "storage_pool": "Storage pool",
+      "server": "MOS server"
     }
   },
   "detail_editor": {
@@ -193,6 +212,8 @@
     "history_hours": "Hours of history",
     "show_status": "Show status badges",
     "show_containers": "Show the stack's containers",
+    "show_pool_disks": "Show the pool's disks",
+    "show_hardware_sensors": "Show hardware sensor temperatures",
     "show_update_button": "Show update button",
     "show_update_button_hint": "Appears while an update is waiting and asks before installing. Needs the integration's update entities.",
     "show_power_toggle": "Show start/stop button",

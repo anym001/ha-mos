@@ -19,7 +19,7 @@ frontend/src/
 ├── overview.ts                  # What the overview card condenses a server into
 ├── overview-card.ts             # The overview card element — custom:mos-overview-card
 ├── overview-editor.ts           # Its visual editor
-├── detail.ts                    # What the detail card reads off one guest
+├── detail.ts                    # What the detail card reads off one device
 ├── detail-card.ts               # The detail card element — custom:mos-detail-card
 ├── detail-editor.ts             # Its visual editor
 ├── power.ts                     # Starting and stopping, and the wait for the answer
@@ -215,7 +215,8 @@ subscription. The readings live on the element and survive a detach, so a card h
 again does not ask twice. Only percentages are drawn, on a fixed 0–100 scale: a sparkline scaled to
 its own minimum and maximum would turn noise into drama.
 
-The detail card deviates, because a single guest rarely leaves the bottom tenth of that scale. Its
+The detail card deviates, because a single guest rarely leaves the bottom tenth of that scale, and
+a temperature or a size has no such scale at all. Its
 lines run from zero to the peak of the window and print that peak beside them, so the scale is
 stated rather than guessed. A percentage's scale never ends below 5 %, which keeps an idle guest's
 line flat.
@@ -237,20 +238,29 @@ which is what the card's re-render check watches. The card only draws what comes
 
 ### The detail card
 
-`custom:mos-detail-card` shows one guest in full, mostly inside a popup opened from a row. It is
-pointed at a device by `device_id`, and `model_id` decides what it draws. `resolveGuest()` in
-`detail.ts` reads the device's entities out of the registries into a `GuestDetail`, or says why
-there is none: the device is unknown, or of a kind the card does not show. Disks, pools, the UPS
-and the server get that notice.
+`custom:mos-detail-card` shows one guest, pool, disk or server in full, mostly inside a popup
+opened from a row. It is pointed at a device by `device_id`, and `detailKind()` decides what it
+draws: by `model_id`, and for the server, which has none, by the devices that hang off it.
+`resolveDevice()` in `detail.ts` reads the device's entities out of the registries into a
+`DeviceDetail`, or says why there is none: the device is unknown, or of a kind the card does not
+show, which is the UPS.
 
 - The ring of the memory row is the guest's share of the server's installed memory, since none of
   the guests reports a limit of its own. `shareOf()` compares the two in bytes.
 - The update button calls `update.install` after a confirmation. Without an `update` entity the
   waiting update is a badge.
+- A pool's disks are found by comparing the `member_disk_serials` and `parity_disk_serials`
+  attributes of its usage sensor with the `serial_number` of the disk devices. A serial without a
+  device keeps its line, so a pool never looks smaller than it is.
+- A server's temperatures are the average and maximum of its CPU, the sensors whose
+  `translation_key` starts with `hardware_`, and its disks. Hardware sensors may repeat a disk or
+  the CPU, and nothing in MOS's answer says so; `show_hardware_sensors` switches them off.
+- Temperature bars run to 100 °C in one colour. The severity scale would claim to know what is hot
+  for a part that reports no limit.
 - The configured actions sit on the header alone. On the whole card they would fire along with its
   buttons and measurement rows.
 - The editor picks the device through Home Assistant's own device selector, filtered on the
-  integration and the four guest `model_id`s.
+  integration alone: a `model_id` filter could not let the server through.
 
 The element's name and its main options are those of the detail card in AzAel76's
 ha-mos-card-addons, so a dashboard moves over without a rewrite. Options it does not know are
@@ -380,8 +390,8 @@ What is covered is the files that hold logic rather than rendering:
   group headings sits here too.
 - `src/gauge.ts` and `src/history.ts` — the severity scale, the ring geometry, reading the
   recorder's answer, continuing it from live states and drawing it as a path.
-- `src/detail.ts` and `src/power.ts` — resolving one guest and its facts, the memory share and the
-  sparkline scale; what a start or stop calls, when it asks and how a wait ends.
+- `src/detail.ts` and `src/power.ts` — resolving one device and its facts, a pool's disks, the memory
+  share and the sparkline scale; what a start or stop calls, when it asks and how a wait ends.
 
 `rows.ts`, `gauge.ts` and `history.ts` exist because that logic used to sit on the component, where the only way to check it
 was to render a card against a live Home Assistant.

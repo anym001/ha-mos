@@ -300,6 +300,7 @@ export interface DeviceRegistryEntry {
   model: string | null;
   model_id: string | null;
   manufacturer: string | null;
+  serial_number: string | null;
   via_device_id: string | null;
   configuration_url: string | null;
   area_id: string | null;
