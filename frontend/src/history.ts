@@ -39,7 +39,7 @@ export function parseHistory(response: HistoryResponse, entityId: string): Sampl
 }
 
 /**
- * The series with a new reading added and anything older than the window dropped.
+ * The series with a new reading added and what the window has no more use for dropped.
  *
  * Returns the same array when the reading adds nothing — not a number, or not
  * newer than the last one — so a caller can compare by identity.
@@ -58,7 +58,10 @@ export function appendSample(
     return samples;
   }
 
-  return [...samples.filter(([at]) => at >= now - windowMs), [time, value]];
+  // What was read last before the window is the value that held when it opened.
+  const held = samples.filter(([at]) => at < now - windowMs).slice(-1);
+
+  return [...held, ...samples.filter(([at]) => at >= now - windowMs), [time, value]];
 }
 
 /**
