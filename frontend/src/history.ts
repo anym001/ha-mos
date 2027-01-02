@@ -94,6 +94,7 @@ export function peakOf(samples: readonly Sample[], now: number, windowMs = HISTO
 
 /**
  * An SVG path through the readings, scaled to the window and from 0 to `top`.
+ * In steps, since a value holds until the next one.
  *
  * Undefined with fewer than two points to draw a line between.
  */
@@ -114,7 +115,8 @@ export function sparklinePath(
   const x = (time: number): number => ((time - start) / windowMs) * width;
   const y = (value: number): number => height - (Math.min(top, Math.max(0, value)) / top) * height;
 
-  return points
-    .map(([time, value], index) => `${index ? 'L' : 'M'}${x(time).toFixed(1)},${y(value).toFixed(1)}`)
-    .join('');
+  const [[firstTime, firstValue], ...rest] = points;
+  const steps = rest.map(([time, value]) => `H${x(time).toFixed(1)}V${y(value).toFixed(1)}`);
+
+  return `M${x(firstTime).toFixed(1)},${y(firstValue).toFixed(1)}${steps.join('')}`;
 }
