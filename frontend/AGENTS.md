@@ -34,6 +34,7 @@ npm run lint:format   # prettier --check
 - `src/config.ts` — defaults, validation and the editor's filter conversions, shared by both
 - `src/rows.ts` — tone, ordering, row capping and the pending power buttons
 - `src/power.ts` — starting and stopping a guest, shared by the list and the detail card
+- `src/actions.ts` — resolving and running the configured actions, for all cards
 - `src/action-handler-directive.ts` — tap/hold/double-tap directive
 - `src/localize/localize.ts` — localization helper
 - `src/localize/languages/de.json` and `src/localize/languages/en.json` — translation files
