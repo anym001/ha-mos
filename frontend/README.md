@@ -281,6 +281,9 @@ type: custom:mos-detail-card
 device_id: 1a2b3c4d5e6f7890abcdef1234567890
 ```
 
+| <img src="assets/detail-card-light.png" width="400" alt="The detail card for a container and a pool on a light theme"> | <img src="assets/detail-card-dark.png" width="400" alt="The detail card for a container and a pool on a dark theme"> |
+| :--------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------: |
+
 | Name                    | Type    | Description                                                           | Default             |
 | ----------------------- | ------- | --------------------------------------------------------------------- | ------------------- |
 | `type`                  | string  | **Required.** `custom:mos-detail-card`                                |                     |
