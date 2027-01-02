@@ -32,12 +32,13 @@ import { activeProblems, buildOverview } from './overview';
 import type { DiskSummary, KindSummary, PoolSummary, ServerOverview, StateLookup, UpsSummary } from './overview';
 import { HistoryLoader } from './history-loader';
 import type { HistoryMap } from './history-loader';
-import { gaugePercent, severityFor } from './gauge';
+import { gaugePercent } from './gauge';
 import {
   formatNumber,
   formatUpsState,
   readableState,
   renderChip,
+  renderBar,
   renderFigure,
   renderGauge,
   renderServerTile,
@@ -411,9 +412,7 @@ export class MosOverviewCard extends LitElement {
             }
           </span>
         </div>
-        <div class="bar severity-${severityFor(percent ?? 0)}">
-          <div class="bar-fill" style="width: ${percent ?? 0}%"></div>
-        </div>
+        ${renderBar(percent ?? 0)}
         ${
           running.length
             ? html`<div class="pool-jobs">
@@ -714,21 +713,6 @@ export class MosOverviewCard extends LitElement {
           color: var(--primary-text-color);
         }
 
-        .bar {
-          height: 6px;
-          margin-top: 8px;
-          border-radius: 3px;
-          overflow: hidden;
-          background: var(--divider-color, rgba(127, 127, 127, 0.25));
-        }
-
-        .bar-fill {
-          height: 100%;
-          border-radius: 3px;
-          background: var(--gauge-color);
-          transition: width 0.3s ease;
-        }
-
         .pool-jobs {
           margin-top: 6px;
           font-size: 0.85em;
@@ -786,12 +770,6 @@ export class MosOverviewCard extends LitElement {
            breaks before a "·" and never leaves one on its own. */
         .part {
           white-space: nowrap;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .bar-fill {
-            transition: none;
-          }
         }
       `,
     ];

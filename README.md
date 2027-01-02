@@ -75,7 +75,7 @@ The [MOS NAS Card](https://github.com/anym001/ha-mos/blob/main/frontend/README.m
 
 - **MOS NAS Card** (`custom:mos-card`) lists the devices this integration creates — Docker/LXC containers, Compose stacks, VMs, disks, storage pools and the UPS — one row each, with start/stop, links and the server's load above them. It follows the devices as they come and go.
 - **MOS NAS Overview** (`custom:mos-overview-card`) shows a server at a glance: load with its last hour, one tile per guest kind, the pools, the disks, the UPS and the services.
-- **MOS NAS Detail** (`custom:mos-detail-card`) shows a single container, stack or VM in full: CPU and memory with their history, image and version, start/stop and a button for a waiting update. It also fits a popup opened from the device list.
+- **MOS NAS Detail** (`custom:mos-detail-card`) shows a single device in full: a container, stack or VM with its load, start/stop and a button for a waiting update, a pool with its disks, a disk, or the server with all its temperatures. It also fits a popup opened from the device list.
 
 Once MOS NAS is set up, add any of them to a dashboard; all are in the card picker. There is nothing to download and no resource to add. Their options are documented in the [card's README](https://github.com/anym001/ha-mos/blob/main/frontend/README.md#configuration).
 

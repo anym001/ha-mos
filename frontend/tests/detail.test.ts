@@ -1,8 +1,17 @@
 /** The detail card's logic: resolving one guest, reading its facts, and the shares and scales it draws. */
 import { describe, expect, it } from 'vitest';
 
-import { guestFacts, resolveGuest, scaleTop, shareOf, versionStep } from '../src/detail';
-import type { GuestDetail } from '../src/detail';
+import {
+  celsius,
+  detailKind,
+  poolDisks,
+  resolveDevice,
+  scaleTop,
+  shareOf,
+  stateFacts,
+  versionStep,
+} from '../src/detail';
+import type { DeviceDetail } from '../src/detail';
 import type { EntityRegistryEntry } from '../src/devices';
 import {
   COMPOSE,
@@ -12,6 +21,7 @@ import {
   DOCKER,
   DOCKER_ENTITIES,
   LXC,
+  POOL,
   SERVER,
   SERVER_TWO,
   device,
@@ -40,8 +50,8 @@ const VERSIONS = [
   }),
 ];
 
-const resolve = (id: string, entities: EntityRegistryEntry[], devices = DEVICES): GuestDetail => {
-  const guest = resolveGuest(devices, entities, id);
+const resolve = (id: string, entities: EntityRegistryEntry[], devices = DEVICES): DeviceDetail => {
+  const guest = resolveDevice(devices, entities, id);
 
   if (typeof guest === 'string') {
     throw new Error(guest);
@@ -50,7 +60,7 @@ const resolve = (id: string, entities: EntityRegistryEntry[], devices = DEVICES)
   return guest;
 };
 
-describe('resolveGuest', () => {
+describe('resolveDevice', () => {
   const docker = resolve(DOCKER.id, [SERVER_MEMORY, ...DOCKER_ENTITIES, ...VERSIONS, ...COMPOSE_ENTITIES]);
 
   it('finds every entity of a container', () => {
@@ -75,7 +85,7 @@ describe('resolveGuest', () => {
   });
 
   it('lists CPU and memory first and a stack’s containers last', () => {
-    const labels = (guest: GuestDetail) => guest.metrics.map((metric) => metric.ref.label);
+    const labels = (guest: DeviceDetail) => guest.metrics.map((metric) => metric.ref.label);
 
     expect(labels(resolve(COMPOSE.id, COMPOSE_ENTITIES))).toEqual(['cpu', 'memory', 'containers']);
     expect(labels(resolve(COMPOSE.id, COMPOSE_ENTITIES_NO_STATS))).toEqual(['containers']);
@@ -99,16 +109,165 @@ describe('resolveGuest', () => {
   });
 
   it('says why there is nothing to show', () => {
-    expect(resolveGuest(DEVICES, [], 'gone')).toBe('not_found');
-    expect(resolveGuest(DEVICES, [], DISK.id)).toBe('unsupported');
-    expect(resolveGuest(DEVICES, [], SERVER.id)).toBe('unsupported');
+    const ups = device({ id: 'ups', model_id: 'ups', via_device_id: SERVER.id });
+    const foreign = device({ id: 'lamp' });
+
+    expect(resolveDevice(DEVICES, [], 'gone')).toBe('not_found');
+    expect(resolveDevice([...DEVICES, ups], [], ups.id)).toBe('unsupported');
+    expect(resolveDevice([...DEVICES, foreign], [], foreign.id)).toBe('unsupported');
   });
 });
 
-describe('guestFacts', () => {
+/** The sensors of a device as the integration names them, `<kind>_<key>` unless the key stands alone. */
+const sensors = (deviceId: string, keys: string[], domain = 'sensor') =>
+  keys.map((key) => entity({ entity_id: `${domain}.${deviceId}_${key}`, device_id: deviceId, translation_key: key }));
+
+const disk = (id: string, serial: string | null) =>
+  device({ id, name: `Pluto Disk ${id}`, model_id: 'disk', via_device_id: SERVER.id, serial_number: serial });
+
+const SDA = disk('sda', 'S1');
+const SDB = disk('sdb', 'S2');
+const SDB_SENSORS = sensors('sdb', [
+  'disk_power_status',
+  'disk_usage',
+  'disk_temperature',
+  'disk_model',
+  'disk_size',
+  'disk_free_space',
+  'disk_total_space',
+]);
+const STORAGE = [SERVER, SDB, SDA, POOL];
+
+describe('detailKind', () => {
+  it('recognizes the server by the devices that hang off it, as it has no model_id', () => {
+    expect(detailKind(STORAGE, SERVER)).toBe('server');
+    expect(detailKind([SERVER], SERVER)).toBeUndefined();
+    expect(detailKind(STORAGE, undefined)).toBeUndefined();
+  });
+});
+
+describe('resolveDevice on a disk', () => {
+  const found = resolve('sdb', SDB_SENSORS, STORAGE);
+
+  it('shows usage and temperature before the space left', () => {
+    expect(found.metrics.map((metric) => metric.entity.entity_id)).toEqual([
+      'sensor.sdb_disk_usage',
+      'sensor.sdb_disk_temperature',
+      'sensor.sdb_disk_free_space',
+    ]);
+    expect(found.metrics[2].over?.entity_id).toBe('sensor.sdb_disk_total_space');
+  });
+
+  it('lists what the disk is, and no disks of its own', () => {
+    expect(found.facts.map((fact) => fact.ref.label)).toEqual(['model', 'size']);
+    expect(found.disks).toEqual([]);
+    expect(found.power).toBeUndefined();
+  });
+});
+
+describe('resolveDevice on a pool', () => {
+  const scrub = sensors(POOL.id, ['pool_scrub_running'], 'binary_sensor');
+  const found = resolve(
+    POOL.id,
+    [...sensors(POOL.id, ['pool_usage', 'pool_free_space', 'pool_total_space', 'pool_type']), ...scrub, ...SDB_SENSORS],
+    STORAGE,
+  );
+
+  it('finds its figures, its file system and the jobs it can run', () => {
+    expect(found.metrics.map((metric) => metric.ref.label)).toEqual(['used', 'free']);
+    expect(found.facts.map((fact) => fact.ref.label)).toEqual(['filesystem']);
+    expect(found.activities.map((activity) => activity.ref.label)).toEqual(['scrub']);
+  });
+
+  it('watches the disks it may be made of', () => {
+    expect(found.disks.map((one) => one.name)).toEqual(['sda', 'sdb']);
+    expect(found.entityIds).toContain('sensor.sdb_disk_temperature');
+  });
+
+  it('tells data from parity disks by serial', () => {
+    const { data, parity } = poolDisks(found.disks, { member_disk_serials: ['S2'], parity_disk_serials: ['S1'] });
+
+    expect(data.map((one) => one.name)).toEqual(['sdb']);
+    expect(data[0].temperature?.entity_id).toBe('sensor.sdb_disk_temperature');
+    expect(parity.map((one) => one.name)).toEqual(['sda']);
+  });
+
+  it('keeps a line for a disk without a device', () => {
+    expect(poolDisks(found.disks, { member_disk_serials: ['S9'] })).toEqual({
+      data: [{ name: 'S9', serial: 'S9', problems: [] }],
+      parity: [],
+    });
+  });
+
+  it('matches no disk without a serial, and has none without attributes', () => {
+    const [nameless] = resolve(POOL.id, [], [SERVER, POOL, disk('sdc', null)]).disks;
+
+    expect(poolDisks([nameless], { member_disk_serials: ['S1'] }).data[0].name).toBe('S1');
+    expect(poolDisks(found.disks, undefined)).toEqual({ data: [], parity: [] });
+  });
+});
+
+describe('resolveDevice on the server', () => {
+  const found = resolve(
+    SERVER.id,
+    [
+      ...sensors(SERVER.id, [
+        'cpu_temperature_max',
+        'cpu_temperature',
+        'memory_usage',
+        'cpu_load',
+        'boot_time',
+        'mos_version',
+        'hardware_temperature',
+        'hardware_psu',
+      ]),
+      ...sensors(SERVER.id, ['ssh_enabled'], 'binary_sensor'),
+      ...SDB_SENSORS,
+    ],
+    STORAGE,
+  );
+
+  it('shows its load and every temperature there is', () => {
+    expect(found.kind).toBe('server');
+    expect(found.metrics.map((metric) => metric.ref.label)).toEqual(['cpu', 'memory', 'temperature']);
+    expect(found.cpuTemperatures.map((one) => one.translation_key)).toEqual(['cpu_temperature_max']);
+    expect(found.hardware.map((one) => one.translation_key)).toEqual(['hardware_temperature', 'hardware_psu']);
+    expect(found.disks.map((one) => one.name)).toEqual(['sda', 'sdb']);
+  });
+
+  it('knows its uptime, version and services, but no guest memory to compare with', () => {
+    expect(found.bootTime?.translation_key).toBe('boot_time');
+    expect(found.facts.map((fact) => fact.ref.label)).toEqual(['version']);
+    expect(found.services.map((service) => service.ref.name)).toEqual(['SSH']);
+    expect(found.serverMemory).toBeUndefined();
+  });
+
+  it('is never named a second time as its own server', () => {
+    const second = device({ id: 'x', model_id: 'disk', via_device_id: SERVER_TWO.id });
+
+    expect(resolve(SERVER.id, [], [...STORAGE, SERVER_TWO, second]).serverName).toBeUndefined();
+  });
+});
+
+describe('celsius', () => {
+  const at = (state: string, unit: string) => celsius({ state, attributes: { unit_of_measurement: unit } });
+
+  it('reads every unit Home Assistant offers', () => {
+    expect(at('41', '°C')).toBe(41);
+    expect(at('212', '°F')).toBe(100);
+    expect(at('273.15', 'K')).toBe(0);
+  });
+
+  it('has nothing for a state that is no number', () => {
+    expect(at('unavailable', '°C')).toBeUndefined();
+    expect(at('', '°C')).toBeUndefined();
+  });
+});
+
+describe('stateFacts', () => {
   it('reads a container', () => {
     expect(
-      guestFacts({
+      stateFacts({
         repo: 'ghcr.io/pushbits/server',
         network_mode: 'bridge',
         image_description: 'Push notifications',
@@ -125,20 +284,24 @@ describe('guestFacts', () => {
   });
 
   it('reads the members of a stack', () => {
-    const facts = guestFacts({ containers: ['a-1', 'b-1'], images: ['busybox:latest'] });
+    const facts = stateFacts({ containers: ['a-1', 'b-1'], images: ['busybox:latest'] });
 
     expect(facts.containers).toEqual(['a-1', 'b-1']);
     expect(facts.images).toEqual(['busybox:latest']);
   });
 
+  it('reads the RAID level of a pool', () => {
+    expect(stateFacts({ raid_level: 'raid1' }).raid).toBe('raid1');
+  });
+
   it('drops what is not in the expected shape', () => {
-    expect(guestFacts({ repo: 5, network_mode: ' ', containers: 'a-1', images: [null, 'x'] })).toMatchObject({
+    expect(stateFacts({ repo: 5, network_mode: ' ', containers: 'a-1', images: [null, 'x'] })).toMatchObject({
       image: undefined,
       network: undefined,
       containers: [],
       images: ['x'],
     });
-    expect(guestFacts(undefined).containers).toEqual([]);
+    expect(stateFacts(undefined).containers).toEqual([]);
   });
 });
 

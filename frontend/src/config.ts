@@ -11,6 +11,8 @@
  */
 import { MOS_DEVICE_KINDS, ROW_SORTS, SECONDARY_INFO_MODES, isMosDeviceKind } from './devices';
 import type { MosDeviceKind, NameFilter } from './devices';
+import type { DetailKind } from './detail';
+import { GUEST_KINDS } from './overview';
 import type { MosCardConfig, MosDetailCardConfig, MosOverviewCardConfig } from './types';
 import { localize } from './localize/localize';
 
@@ -274,6 +276,8 @@ export const DETAIL_DEFAULTS = {
   history_hours: 3,
   show_status: true,
   show_containers: true,
+  show_pool_disks: true,
+  show_hardware_sensors: true,
   show_power_toggle: true,
   confirm_stop: true,
   show_update_button: true,
@@ -286,6 +290,8 @@ export const DETAIL_TOGGLES = [
   'show_history',
   'show_status',
   'show_containers',
+  'show_pool_disks',
+  'show_hardware_sensors',
   'show_update_button',
   'show_power_toggle',
   'confirm_stop',
@@ -300,6 +306,8 @@ export const DETAIL_EDITOR_FIELDS = [
   'history_hours',
   'show_status',
   'show_containers',
+  'show_pool_disks',
+  'show_hardware_sensors',
   'show_update_button',
   'show_power_toggle',
   'confirm_stop',
@@ -312,6 +320,7 @@ export const DETAIL_EDITOR_FIELDS = [
 const DETAIL_REQUIRES: Readonly<Record<string, readonly (typeof DETAIL_TOGGLES)[number][]>> = {
   show_history: ['show_stats'],
   history_hours: ['show_stats', 'show_history'],
+  show_hardware_sensors: ['show_stats'],
   confirm_stop: ['show_power_toggle'],
   tap_action: ['show_identity'],
   hold_action: ['show_identity'],
@@ -319,8 +328,12 @@ const DETAIL_REQUIRES: Readonly<Record<string, readonly (typeof DETAIL_TOGGLES)[
 };
 
 /** An option only some kinds have something to show for. */
-const DETAIL_KINDS: Readonly<Record<string, readonly MosDeviceKind[]>> = {
+const DETAIL_KINDS: Readonly<Record<string, readonly (DetailKind | MosDeviceKind)[]>> = {
   show_containers: ['compose_stack'],
+  show_pool_disks: ['storage_pool'],
+  show_hardware_sensors: ['server'],
+  show_power_toggle: GUEST_KINDS,
+  confirm_stop: GUEST_KINDS,
   show_update_button: ['docker_container', 'compose_stack'],
 };
 
@@ -329,10 +342,7 @@ const DETAIL_KINDS: Readonly<Record<string, readonly MosDeviceKind[]>> = {
  *
  * Without a kind — no device picked yet — nothing is left out on its account.
  */
-export function visibleDetailFields(
-  kind: MosDeviceKind | undefined,
-  data: Readonly<Record<string, unknown>>,
-): string[] {
+export function visibleDetailFields(kind: DetailKind | undefined, data: Readonly<Record<string, unknown>>): string[] {
   return DETAIL_EDITOR_FIELDS.filter((field) => {
     const kinds = DETAIL_KINDS[field];
     const parents = DETAIL_REQUIRES[field] ?? [];

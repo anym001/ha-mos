@@ -27,7 +27,7 @@ npm run lint:format   # prettier --check
 ### Primary files
 
 - `src/mos-card.ts` — main card implementation
-- `src/detail-card.ts` — the detail card for one guest; `src/detail.ts` holds its logic
+- `src/detail-card.ts` — the detail card for one device; `src/detail.ts` holds its logic
 - `src/devices.ts` — device registry subscription, `model_id` filtering, per-kind facts
 - `src/editor.ts` — visual editor (`LovelaceCardEditor`)
 - `src/types.ts` — card config and type definitions

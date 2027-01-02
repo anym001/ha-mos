@@ -236,12 +236,12 @@ export interface MosOverviewCardConfig extends LovelaceCardConfig {
   navigation_path?: string;
 }
 
-/** The detail card: one guest with everything the integration knows about it. */
+/** The detail card: one device with everything the integration knows about it. */
 export interface MosDetailCardConfig extends LovelaceCardConfig {
   type: string;
 
   /**
-   * Device id of the guest to show. A popup opened from the list card writes
+   * Device id of the guest, pool, disk or server to show. A popup opened from the list card writes
    * `'[[device_id]]'` here. Without one the card asks for it.
    */
   device_id?: string;
@@ -249,23 +249,29 @@ export interface MosDetailCardConfig extends LovelaceCardConfig {
   /** Shown in place of the device's own name. */
   title?: string;
 
-  /** The icon, the name, the state and what the guest is made of. Default true. */
+  /** The icon, the name, the state and what the device is made of. Default true. */
   show_identity?: boolean;
 
-  /** CPU, memory and a stack's container count. Default true. */
+  /** The device's measurements, and a server's temperatures. Default true. */
   show_stats?: boolean;
 
-  /** Draw the course of CPU and memory beside them. Default true. Needs `show_stats`. */
+  /** Draw the course of each measurement beside it. Default true. Needs `show_stats`. */
   show_history?: boolean;
 
   /** How many hours the course reaches back, 1 to 24. Default 3. */
   history_hours?: number;
 
-  /** Faults, a waiting update and the autostart as badges. Default true. */
+  /** Faults, running jobs, a waiting update, the autostart and a server's services as badges. Default true. */
   show_status?: boolean;
 
   /** A Compose stack's containers and images. Default true. */
   show_containers?: boolean;
+
+  /** The data and parity disks behind a pool. Default true. */
+  show_pool_disks?: boolean;
+
+  /** A server's temperatures from the sensors MOS names itself. Default true. Needs `show_stats`. */
+  show_hardware_sensors?: boolean;
 
   /** The start/stop button. Default true. */
   show_power_toggle?: boolean;

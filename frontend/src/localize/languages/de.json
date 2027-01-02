@@ -162,7 +162,7 @@
   "detail": {
     "no_device": "Wähle ein Gerät aus",
     "not_found": "Gerät nicht gefunden",
-    "unsupported": "Diese Karte zeigt Docker-Container, Compose-Stacks, LXC-Container und VMs",
+    "unsupported": "Diese Karte zeigt Gäste, Speicherpools, Festplatten und MOS-Server",
     "window": "{hours} Std.",
     "peak": "max. {value}",
     "share_of_server": "{percent} vom Arbeitsspeicher des Servers",
@@ -171,6 +171,22 @@
     "image": "Image",
     "version": "Version",
     "network": "Netzwerk",
+    "filesystem": "Dateisystem",
+    "raid": "RAID",
+    "model": "Modell",
+    "type": "Typ",
+    "size": "Größe",
+    "serial": "Seriennummer",
+    "base_os": "Betriebssystem",
+    "kernel": "Kernel",
+    "cpu": "CPU",
+    "disks": "Festplatten",
+    "parity": "Parität",
+    "temperatures": {
+      "cpu": "Temperaturen: CPU",
+      "hardware": "Temperaturen: Hardware",
+      "disks": "Temperaturen: Festplatten"
+    },
     "autostart_on": "Autostart an",
     "autostart_off": "Autostart aus",
     "install": "Aktualisieren",
@@ -180,7 +196,10 @@
       "docker_container": "Docker-Container",
       "compose_stack": "Compose-Stack",
       "lxc_container": "LXC-Container",
-      "virtual_machine": "VM"
+      "virtual_machine": "VM",
+      "disk": "Festplatte",
+      "storage_pool": "Speicherpool",
+      "server": "MOS-Server"
     }
   },
   "detail_editor": {
@@ -193,6 +212,8 @@
     "history_hours": "Verlauf in Stunden",
     "show_status": "Status-Markierungen anzeigen",
     "show_containers": "Container des Stacks anzeigen",
+    "show_pool_disks": "Festplatten des Pools anzeigen",
+    "show_hardware_sensors": "Temperaturen der Hardware-Sensoren anzeigen",
     "show_update_button": "Update-Knopf anzeigen",
     "show_update_button_hint": "Erscheint, solange ein Update bereitsteht, und fragt vor dem Installieren nach. Braucht die Update-Entitäten der Integration.",
     "show_power_toggle": "Start/Stopp-Knopf anzeigen",
