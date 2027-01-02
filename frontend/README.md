@@ -105,7 +105,7 @@ with another one on, such as starting groups folded, shows up once that one is o
 | `show_state`              | boolean | Show the state value on each row.                                     | `true`              |
 | `show_link`               | boolean | Show a link button where the device has a URL.                        | `true`              |
 | `show_power`              | boolean | Show the start/stop button on guest rows.                             | `true`              |
-| `confirm_stop`            | boolean | Ask before stopping a running guest. Starting never asks.             | `false`             |
+| `confirm_stop`            | boolean | Ask before stopping a running guest, by button or `toggle` action.    | `false`             |
 | `show_problem`            | boolean | Badge rows whose device reports a fault (needs `show_icon`).          | `true`              |
 | `show_update`             | boolean | Badge rows whose device reports a waiting update (needs `show_icon`). | `true`              |
 | `hide_unavailable`        | boolean | Hide rows whose state is unavailable or unknown.                      | `false`             |
@@ -296,7 +296,7 @@ device_id: 1a2b3c4d5e6f7890abcdef1234567890
 | `show_hardware_sensors` | boolean | The hardware sensors among a server's temperatures.                   | `true`              |
 | `show_update_button`    | boolean | A button that installs a waiting update, after asking.                | `true`              |
 | `show_power_toggle`     | boolean | The start/stop button.                                                | `true`              |
-| `confirm_stop`          | boolean | Ask before stopping. Starting never asks.                             | `true`              |
+| `confirm_stop`          | boolean | Ask before stopping, by button or `toggle` action.                    | `true`              |
 | `tap_action`            | object  | Action for a tap on icon and name, applied to the device's state.     | `action: more-info` |
 | `hold_action`           | object  | Action for a 500 ms hold there.                                       | `action: none`      |
 | `double_tap_action`     | object  | Action for a double tap there.                                        | `action: none`      |

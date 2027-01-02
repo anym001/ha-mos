@@ -62,9 +62,24 @@ export function resolveAction(
   return { action, entity: moreInfoEntity(configured, values) ?? target.entity };
 }
 
-/** Run what `resolveAction` found. */
-export function runAction(node: HTMLElement, hass: HomeAssistant, resolved: ResolvedAction | undefined): void {
+/**
+ * Run what `resolveAction` found.
+ *
+ * `press` stands in for the card's own power button, so that a `toggle` asks
+ * before a stop as the button does. One with a `confirmation` asks its own.
+ */
+export function runAction(
+  node: HTMLElement,
+  hass: HomeAssistant,
+  resolved: ResolvedAction | undefined,
+  press?: (entityId: string) => void,
+): void {
   if (!resolved) {
+    return;
+  }
+
+  if (press && resolved.entity && resolved.action.action === 'toggle' && !resolved.action.confirmation) {
+    press(resolved.entity);
     return;
   }
 
