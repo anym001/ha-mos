@@ -6,8 +6,10 @@
  * per update. After the approach in AzAel76's ha-mos-card-addons (MIT).
  */
 
+export const HOUR_MS = 60 * 60 * 1000;
+
 /** How far back a sparkline reaches unless a card asks for more. */
-export const HISTORY_WINDOW_MS = 60 * 60 * 1000;
+export const HISTORY_WINDOW_MS = HOUR_MS;
 
 /** One reading: when, in epoch milliseconds, and the value. */
 export type Sample = readonly [time: number, value: number];

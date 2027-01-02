@@ -157,7 +157,17 @@
     "show_ups": "Show UPS",
     "show_services": "Show services",
     "navigation_path": "Tap on a guest kind opens",
-    "navigation_path_hint": "A dashboard path, for example /mos/containers. [[kind]] becomes the kind, e.g. docker_container. Leave empty for no tap."
+    "navigation_path_hint": "A dashboard path, for example /mos/containers. [[kind]] becomes the kind, e.g. docker_container. Leave empty for no tap.",
+    "show_server_info": "Show version, operating system and CPU",
+    "history_hours": "Hours of history",
+    "server_actions": "Actions on the server",
+    "server_tap_action": "Tap action",
+    "server_hold_action": "Hold action",
+    "server_double_tap_action": "Double tap action",
+    "pool_actions": "Actions on a storage pool",
+    "pool_tap_action": "Tap action",
+    "pool_hold_action": "Hold action",
+    "pool_double_tap_action": "Double tap action"
   },
   "detail": {
     "no_device": "Pick a device",

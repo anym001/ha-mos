@@ -15,7 +15,7 @@ import { showsMeasurements, toneFor } from './rows';
 import { gestureOptions, resolveAction, runAction } from './actions';
 import { gaugePercent, severityFor } from './gauge';
 import { activeProblems } from './overview';
-import { peakOf, sparklinePath } from './history';
+import { HOUR_MS, peakOf, sparklinePath } from './history';
 import { HistoryLoader } from './history-loader';
 import type { HistoryMap } from './history-loader';
 import { PowerControl } from './power';
@@ -48,8 +48,6 @@ pickerWindow.customCards = announceCard(pickerWindow.customCards, {
   name: 'MOS NAS Detail',
   description: 'One guest, pool, disk or the server: state, history, updates, temperatures and controls',
 });
-
-const HOUR_MS = 60 * 60 * 1000;
 
 const SERVER_ICON = 'mdi:nas';
 
@@ -92,7 +90,9 @@ export class MosDetailCard extends LitElement {
 
   @state() private history: HistoryMap = new Map();
 
-  private historyLoader = this.createHistoryLoader(DETAIL_DEFAULTS.history_hours);
+  private readonly historyLoader = new HistoryLoader((history) => {
+    this.history = history;
+  });
 
   private readonly power = new PowerControl((pending) => {
     this.pending = pending;
@@ -108,13 +108,8 @@ export class MosDetailCard extends LitElement {
   };
 
   public setConfig(config: MosDetailCardConfig): void {
-    const before = this.config?.history_hours;
     this.config = normalizeDetailConfig(config);
-
-    if (this.config.history_hours !== (before ?? DETAIL_DEFAULTS.history_hours)) {
-      this.history = new Map();
-      this.historyLoader = this.createHistoryLoader(this.historyHours);
-    }
+    this.historyLoader.setWindow(this.historyHours * HOUR_MS);
   }
 
   public connectedCallback(): void {
@@ -212,17 +207,6 @@ export class MosDetailCard extends LitElement {
 
   private get historyHours(): number {
     return this.config?.history_hours ?? DETAIL_DEFAULTS.history_hours;
-  }
-
-  private createHistoryLoader(hours: number): HistoryLoader {
-    const loader: HistoryLoader = new HistoryLoader((history) => {
-      // A loader replaced by a new window may still get its answer.
-      if (loader === this.historyLoader) {
-        this.history = history;
-      }
-    }, hours * HOUR_MS);
-
-    return loader;
   }
 
   /** The configured device, memoized on the registries; undefined while there is nothing to resolve. */

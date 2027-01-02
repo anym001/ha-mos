@@ -38,6 +38,7 @@ const ENTITIES = [
   entity({ entity_id: 'sensor.c1_state', translation_key: 'docker_state', device_id: 'c1' }),
   entity({ entity_id: 'sensor.c1_cpu', translation_key: 'docker_cpu_usage', device_id: 'c1' }),
   entity({ entity_id: 'binary_sensor.c1_update', translation_key: 'docker_update_available', device_id: 'c1' }),
+  entity({ entity_id: 'binary_sensor.c1_health', translation_key: 'docker_health', device_id: 'c1' }),
   entity({ entity_id: 'sensor.c2_state', translation_key: 'docker_state', device_id: 'c2' }),
   entity({ entity_id: 'sensor.c2_cpu', translation_key: 'docker_cpu_usage', device_id: 'c2' }),
   entity({ entity_id: 'sensor.vm1_state', translation_key: 'vm_state', device_id: 'vm1' }),
@@ -58,6 +59,7 @@ const STATES = states({
   'sensor.c1_state': 'running',
   'sensor.c1_cpu': '2.5',
   'binary_sensor.c1_update': 'on',
+  'binary_sensor.c1_health': ['on', { device_class: 'problem' }],
   'sensor.c2_state': 'exited',
   'sensor.c2_cpu': 'unavailable',
   'sensor.vm1_state': 'running',
@@ -92,6 +94,10 @@ describe('buildOverview', () => {
     expect(docker.counts).toEqual({ running: 1, total: 2, updates: 1 });
     expect(docker.cpu).toBe(2.5);
     expect(docker.memory?.entity_id).toBe('sensor.mem_docker');
+  });
+
+  it('counts the guests with a fault, which a waiting update is not', () => {
+    expect(overview.kinds.map((kind) => kind.problems)).toEqual([1, 0]);
   });
 
   it('has no memory for a kind the server keeps no total for', () => {

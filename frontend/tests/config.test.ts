@@ -282,8 +282,26 @@ describe('normalizeOverviewConfig', () => {
     expect(() => normalizeOverviewConfig({ type: 'x', show_ups: 'no' as unknown as boolean })).toThrow('show_ups');
   });
 
+  it('takes a history of 1 to 24 hours', () => {
+    expect(normalizeOverviewConfig({ type: 'x', history_hours: 24 }).history_hours).toBe(24);
+    expect(() => normalizeOverviewConfig({ type: 'x', history_hours: 0 })).toThrow('0');
+    expect(() => normalizeOverviewConfig({ type: 'x', history_hours: 25 })).toThrow('25');
+  });
+
+  it('opens the dialog of a pool and leaves the server alone unless told otherwise', () => {
+    expect(normalizeOverviewConfig({ type: 'x' })).toMatchObject({
+      pool_tap_action: { action: 'more-info' },
+      server_tap_action: { action: 'none' },
+    });
+    expect(normalizeOverviewConfig({ type: 'x', pool_tap_action: { action: 'none' } }).pool_tap_action).toEqual({
+      action: 'none',
+    });
+  });
+
   it('has a switch in the editor for every default', () => {
-    expect([...OVERVIEW_TOGGLES].sort()).toEqual(Object.keys(OVERVIEW_DEFAULTS).sort());
+    const switches = Object.entries(OVERVIEW_DEFAULTS).filter(([, value]) => typeof value === 'boolean');
+
+    expect([...OVERVIEW_TOGGLES].sort()).toEqual(switches.map(([option]) => option).sort());
   });
 });
 

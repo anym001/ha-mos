@@ -814,6 +814,14 @@ export const SERVER_BOOT_TIME: MetricRef = {
   icon: 'mdi:clock-outline',
 };
 
+/** What the server is made of, in the order it is listed. */
+export const SERVER_FACTS: readonly MetricRef[] = [
+  { translationKey: 'mos_version', keySuffix: 'mos_version', label: 'version', icon: 'mdi:tag' },
+  { translationKey: 'base_os', keySuffix: 'base_os', label: 'base_os', icon: 'mdi:tag' },
+  { translationKey: 'running_kernel', keySuffix: 'running_kernel', label: 'kernel', icon: 'mdi:tag' },
+  { translationKey: 'cpu_brand', keySuffix: 'cpu_brand', label: 'cpu', icon: 'mdi:tag' },
+];
+
 /** A service the server runs, shown as a chip that is lit while it is on. */
 export interface ServiceRef extends MetricRef {
   /** The service's own name, which is the same in every language. */

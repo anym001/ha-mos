@@ -237,6 +237,11 @@ plain values — per kind the counts, the summed guest CPU and the server's memo
 kind; the disks as one line; the pools and the UPS as they are — and lists every entity it read,
 which is what the card's re-render check watches. The card only draws what comes out of it.
 
+- The pools and the server's head take tap, hold and double-tap actions, with the placeholders of a
+  list card row. Each is a button only while one of its actions does something, so a screen reader
+  is not offered a server that ignores it.
+- `history_hours` keeps its default of one hour, which is what dashboards showed before the option.
+
 ### The detail card
 
 `custom:mos-detail-card` shows one guest, pool, disk or server in full, mostly inside a popup
@@ -390,7 +395,8 @@ What is covered is the files that hold logic rather than rendering:
   live instance every start and stop came back well inside the window. `countGroup` behind the
   group headings sits here too.
 - `src/gauge.ts` and `src/history.ts` — the severity scale, the ring geometry, reading the
-  recorder's answer, continuing it from live states and drawing it as a path.
+  recorder's answer, continuing it from live states and drawing it as a path;
+  `src/history-loader.ts` — asking once, and dropping an answer for a window no longer shown.
 - `src/detail.ts` and `src/power.ts` — resolving one device and its facts, a pool's disks, the memory
   share and the sparkline scale; what a start or stop calls, when it asks and how a wait ends.
 - `src/actions.ts` — which action a gesture stands for, what it applies to, and that the ones newer

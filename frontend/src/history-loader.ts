@@ -21,8 +21,19 @@ export class HistoryLoader {
 
   public constructor(
     private readonly onChange: (samples: HistoryMap) => void,
-    private readonly windowMs = HISTORY_WINDOW_MS,
+    private windowMs = HISTORY_WINDOW_MS,
   ) {}
+
+  /** Reach further back, or less far. Starts over, so what is drawn has to be requested again. */
+  public setWindow(windowMs: number): void {
+    if (windowMs === this.windowMs) {
+      return;
+    }
+
+    this.windowMs = windowMs;
+    this.requested.clear();
+    this.update(new Map());
+  }
 
   /**
    * Ask the recorder for the window of each entity not yet asked for.
@@ -45,15 +56,21 @@ export class HistoryLoader {
     // in what came before it.
     this.continue(hass);
 
+    const windowMs = this.windowMs;
+
     hass
       .callWS<HistoryResponse>({
         type: 'history/history_during_period',
-        start_time: new Date(Date.now() - this.windowMs).toISOString(),
+        start_time: new Date(Date.now() - windowMs).toISOString(),
         entity_ids: ids,
         minimal_response: true,
         no_attributes: true,
       })
       .then((response) => {
+        if (windowMs !== this.windowMs) {
+          return;
+        }
+
         const samples = new Map(this.samples);
 
         for (const id of ids) {
