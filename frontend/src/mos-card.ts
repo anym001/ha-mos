@@ -330,6 +330,10 @@ export class MosCard extends LitElement {
   }
 
   protected shouldUpdate(changedProps: PropertyValues): boolean {
+    if (changedProps.has('hass')) {
+      this.historyLoader.heard();
+    }
+
     if (!this.config) {
       return false;
     }
