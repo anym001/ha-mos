@@ -1220,18 +1220,21 @@ export class MosCard extends LitElement {
   private togglePower(ev: Event, row: DeviceRow): void {
     ev.stopPropagation();
 
-    if (!row.powerEntity) {
-      return;
+    if (row.powerEntity) {
+      this.pressPower(row.powerEntity.entity_id, row.name);
     }
+  }
 
-    // `confirm` rather than a Home Assistant dialog: the dialog has to be
-    // imported from the frontend to be opened, which a card loaded as a
-    // resource cannot do. It is also what `custom-card-helpers` uses for the
-    // `confirmation` option on an action, so the two read the same.
+  /**
+   * `confirm` rather than a Home Assistant dialog: the dialog has to be
+   * imported from the frontend to be opened, which a card cannot do. It is also
+   * what `custom-card-helpers` uses for the `confirmation` option on an action.
+   */
+  private pressPower(entityId: string, name: string): void {
     this.power.toggle(
       this.hass,
-      row.powerEntity.entity_id,
-      () => !this.config.confirm_stop || confirm(localize('common.confirm_stop', '{name}', row.name)),
+      entityId,
+      () => !this.config.confirm_stop || confirm(localize('common.confirm_stop', '{name}', name)),
     );
   }
 
@@ -1252,7 +1255,9 @@ export class MosCard extends LitElement {
 
     const values = this.placeholderValues(row);
 
-    runAction(this, this.hass, resolveAction(this.config, ev.detail.action, values, values));
+    runAction(this, this.hass, resolveAction(this.config, ev.detail.action, values, values), (entityId) =>
+      this.pressPower(entityId, row.name),
+    );
   }
 
   /**

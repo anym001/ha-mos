@@ -322,13 +322,7 @@ export class MosDetailCard extends LitElement {
         ${
           switchObj
             ? renderPowerButton(switchObj, this.pending.has(switchObj.entity_id), () =>
-                this.power.toggle(
-                  this.hass,
-                  switchObj.entity_id,
-                  () =>
-                    !this.config.confirm_stop ||
-                    confirm(localize('common.confirm_stop', '{name}', this.nameOf(detail))),
-                ),
+                this.pressPower(switchObj.entity_id, detail),
               )
             : nothing
         }
@@ -699,7 +693,17 @@ export class MosDetailCard extends LitElement {
   private handleAction(ev: ActionHandlerEvent, detail: DeviceDetail): void {
     const target = { entity: (detail.state ?? detail.bootTime)?.entity_id, power: detail.power?.entity_id };
 
-    runAction(this, this.hass, resolveAction(this.config, ev.detail.action, target));
+    runAction(this, this.hass, resolveAction(this.config, ev.detail.action, target), (entityId) =>
+      this.pressPower(entityId, detail),
+    );
+  }
+
+  private pressPower(entityId: string, detail: DeviceDetail): void {
+    this.power.toggle(
+      this.hass,
+      entityId,
+      () => !this.config.confirm_stop || confirm(localize('common.confirm_stop', '{name}', this.nameOf(detail))),
+    );
   }
 
   static get styles(): CSSResultGroup {

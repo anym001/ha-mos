@@ -70,6 +70,29 @@ describe('runAction', () => {
     expect(event.detail).toEqual({ config: { entity: TARGET.entity, tap_action: performed }, action: 'tap' });
   });
 
+  it('leaves a toggle to the power button, unless it asks a question of its own', () => {
+    const press = vi.fn();
+    const callService = vi.fn();
+    const hass = { callService, states: { [TARGET.power]: { state: 'on' } } } as unknown as HomeAssistant;
+    const toggle = (extra = {}) =>
+      runAction(
+        new EventTarget() as HTMLElement,
+        hass,
+        { action: action({ action: 'toggle', ...extra }), entity: TARGET.power },
+        press,
+      );
+
+    toggle();
+    expect(press).toHaveBeenCalledExactlyOnceWith(TARGET.power);
+    expect(callService).not.toHaveBeenCalled();
+
+    vi.stubGlobal('confirm', () => false);
+    vi.stubGlobal('window', new EventTarget());
+    toggle({ confirmation: true });
+    vi.unstubAllGlobals();
+    expect(press).toHaveBeenCalledTimes(1);
+  });
+
   it('runs the others from the card itself', () => {
     expect(run({ action: 'more-info' }).events.map((event) => event.type)).toEqual(['hass-more-info']);
     expect(run({ action: 'fire-dom-event' }).events.map((event) => event.type)).toEqual(['ll-custom']);
