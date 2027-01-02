@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.5.0](https://github.com/anym001/ha-mos/compare/v0.4.3...v0.5.0) (2027-01-02)
+
+
+### Features
+
+* **card:** add a detail card for a single container, stack or VM ([413eb6a](https://github.com/anym001/ha-mos/commit/413eb6a396ee7f81c6fb5410054740719f88acb0))
+* **card:** add tap actions and guest faults to the overview card ([eeb591a](https://github.com/anym001/ha-mos/commit/eeb591a4d004b2f3d89024916e79992988209299))
+* **card:** show pools, disks and the server in the detail card ([ea3b761](https://github.com/anym001/ha-mos/commit/ea3b7611498a672d4446b1ef503f0e5fff33c409))
+
+
+### Bug Fixes
+
+* **card:** ask before a toggle action stops a guest ([9dbb0ea](https://github.com/anym001/ha-mos/commit/9dbb0ea73d55d1e5cb12017339a50d714d976436))
+* **card:** draw the history in steps instead of slopes ([64e19c8](https://github.com/anym001/ha-mos/commit/64e19c8284e55e1f478a19e77898a62aa19fb453))
+* **card:** keep the history line of a value that rarely changes ([dbc983d](https://github.com/anym001/ha-mos/commit/dbc983d37062abeef15b9b3878daa791a6712ec5))
+* **card:** reload the history of a card that was off screen ([b9b7813](https://github.com/anym001/ha-mos/commit/b9b7813daf63bb63a746ae5151a47939a00326d7))
+* **card:** run an action once when it is tapped on a touch screen ([06d310b](https://github.com/anym001/ha-mos/commit/06d310b14a18a3f8722a65d410b39b917b133ed8))
+* **card:** run the actions the dashboard editor writes today ([a29ce58](https://github.com/anym001/ha-mos/commit/a29ce58c927610d84b117c0efc3adffda4f0ca95))
+* **card:** show a server that has no other device in the detail card ([c3833f8](https://github.com/anym001/ha-mos/commit/c3833f8d0f4c202bdb10518ddedf5e222df1a043))
+
+
+### Documentation
+
+* **card:** show the detail card in the README ([87a462a](https://github.com/anym001/ha-mos/commit/87a462a31d512e9a3045995147124be116b6d736))
+
 ## [0.4.3](https://github.com/anym001/ha-mos/compare/v0.4.2...v0.4.3) (2027-01-01)
 
 
