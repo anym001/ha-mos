@@ -249,6 +249,23 @@ describe('resolveDevice on the server', () => {
   });
 });
 
+describe('resolveDevice on a server without any other device', () => {
+  const sensor = entity({
+    entity_id: 'sensor.cpu',
+    device_id: SERVER.id,
+    translation_key: 'cpu_load',
+    platform: 'mos',
+  });
+
+  it('recognizes it by its entities', () => {
+    expect(resolve(SERVER.id, [sensor], [SERVER]).kind).toBe('server');
+  });
+
+  it('still turns away a device of another integration', () => {
+    expect(resolveDevice([SERVER], [{ ...sensor, platform: 'other' }], SERVER.id)).toBe('unsupported');
+  });
+});
+
 describe('celsius', () => {
   const at = (state: string, unit: string) => celsius({ state, attributes: { unit_of_measurement: unit } });
 
