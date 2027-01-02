@@ -167,6 +167,10 @@ export class MosOverviewCard extends LitElement {
 
   /** Re-render only when an entity the card shows changed; same reasoning as the list card. */
   protected shouldUpdate(changedProps: PropertyValues): boolean {
+    if (changedProps.has('hass')) {
+      this.historyLoader.heard();
+    }
+
     if (!this.config) {
       return false;
     }

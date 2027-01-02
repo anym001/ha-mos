@@ -209,11 +209,12 @@ Assistant's palette variables (`--green-color` and so on) rather than the theme'
 how loaded something is, which a theme has no business recolouring. Everything else, the track
 included, stays on theme variables.
 
-`show_history` costs one `history/history_during_period` query per card for the last hour of the
+`show_history` costs one `history/history_during_period` query per card for its window of the
 server's CPU load and memory usage, with `minimal_response` and `no_attributes`. After that the line
 is continued from the states `hass` delivers anyway, so there is no polling and no history
-subscription. The readings live on the element and survive a detach, so a card hidden and shown
-again does not ask twice. Only percentages are drawn, on a fixed 0–100 scale: a sparkline scaled to
+subscription. The readings live on the element and survive a detach, so a card hidden for a moment
+does not ask twice. One that heard nothing for a minute has missed readings, whether it was off
+screen or the connection was down, and asks again. Only percentages are drawn, on a fixed 0–100 scale: a sparkline scaled to
 its own minimum and maximum would turn noise into drama.
 
 The detail card deviates, because a single guest rarely leaves the bottom tenth of that scale, and

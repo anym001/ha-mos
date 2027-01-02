@@ -11,6 +11,9 @@ import type { HomeAssistant } from 'custom-card-helpers';
 import { HISTORY_WINDOW_MS, appendSample, parseHistory } from './history';
 import type { HistoryResponse, Sample } from './history';
 
+/** A card that heard nothing for this long was off screen or cut off, and missed readings. */
+export const GAP_MS = 60 * 1000;
+
 export type HistoryMap = ReadonlyMap<string, readonly Sample[]>;
 
 export class HistoryLoader {
@@ -18,6 +21,11 @@ export class HistoryLoader {
 
   /** Entities whose history has been asked for, so a slow answer is not asked for twice. */
   private readonly requested = new Set<string>();
+
+  private heardAt?: number;
+
+  /** Whether the series have a hole that only the recorder can fill. */
+  private gap = false;
 
   public constructor(
     private readonly onChange: (samples: HistoryMap) => void,
@@ -36,17 +44,33 @@ export class HistoryLoader {
   }
 
   /**
-   * Ask the recorder for the window of each entity not yet asked for.
+   * Note that the card was handed a new `hass`, whether or not it concerns it.
+   *
+   * Home Assistant hands one over at every state change anywhere, so a long
+   * silence means the card was not on screen or the connection was down.
+   */
+  public heard(): void {
+    const now = Date.now();
+
+    this.gap ||= this.heardAt !== undefined && now - this.heardAt > GAP_MS;
+    this.heardAt = now;
+  }
+
+  /**
+   * Ask the recorder for the window of each entity not yet asked for, and of
+   * every one again after a gap.
    *
    * Best effort: without the recorder there is no history, and the card keeps
    * its rings and figures and simply draws no line.
    */
   public request(hass: HomeAssistant | undefined, entityIds: readonly string[]): void {
-    const ids = entityIds.filter((id) => !this.requested.has(id));
+    const ids = entityIds.filter((id) => this.gap || !this.requested.has(id));
 
     if (!ids.length || !hass?.callWS) {
       return;
     }
+
+    this.gap = false;
 
     for (const id of ids) {
       this.requested.add(id);
