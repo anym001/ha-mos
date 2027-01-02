@@ -159,6 +159,11 @@ const setupActionHandlerMethods = (element: HTMLElement): ActionHandler => {
         return;
       }
 
+      // A browser follows a touch with a click, which would run the action a second time.
+      if (ev.cancelable) {
+        ev.preventDefault();
+      }
+
       if (['touchend', 'touchcancel', 'mouseup'].includes(ev.type)) {
         actionHandler.stopAnimation();
       }
