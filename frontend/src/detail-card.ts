@@ -2,7 +2,7 @@ import { LitElement, html, svg, nothing, css } from 'lit';
 import type { CSSResultGroup, PropertyValues, TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import type { HassEntity, UnsubscribeFunc } from 'home-assistant-js-websocket';
-import { fireEvent, handleAction, hasAction } from 'custom-card-helpers';
+import { fireEvent } from 'custom-card-helpers';
 import type { ActionHandlerEvent, HomeAssistant, LovelaceCardEditor } from 'custom-card-helpers';
 
 import type { LovelaceGridOptions, MosDetailCardConfig } from './types';
@@ -11,7 +11,8 @@ import type { DeviceRegistryEntry, EntityRegistryEntry, RowMetric } from './devi
 import { DETAIL_DEFAULTS, normalizeDetailConfig } from './config';
 import { celsius, isGuestKind, poolDisks, resolveDevice, scaleTop, shareOf, stateFacts, versionStep } from './detail';
 import type { DetailMiss, DeviceDetail, DiskDetail, StateFacts } from './detail';
-import { moreInfoEntity, showsMeasurements, toneFor } from './rows';
+import { showsMeasurements, toneFor } from './rows';
+import { gestureOptions, resolveAction, runAction } from './actions';
 import { gaugePercent, severityFor } from './gauge';
 import { activeProblems } from './overview';
 import { peakOf, sparklinePath } from './history';
@@ -315,10 +316,7 @@ export class MosDetailCard extends LitElement {
                 role="button"
                 tabindex="0"
                 @action=${(ev: ActionHandlerEvent) => this.handleAction(ev, detail)}
-                ${actionHandler({
-                  hasHold: hasAction(this.config.hold_action),
-                  hasDoubleClick: hasAction(this.config.double_tap_action),
-                })}
+                ${actionHandler(gestureOptions(this.config))}
               >
                 ${this.renderArtwork(detail, stateObj)}
                 <div class="text">
@@ -713,22 +711,11 @@ export class MosDetailCard extends LitElement {
     `;
   }
 
-  /**
-   * Run a configured action on the device. `toggle` means its switch, and a
-   * `more-info` may name an entity of its own; both as on the list card.
-   */
+  /** Run a configured action on the device. */
   private handleAction(ev: ActionHandlerEvent, detail: DeviceDetail): void {
-    const { tap_action, hold_action, double_tap_action } = this.config;
-    const gesture = ev.detail.action;
-    const configured = gesture === 'hold' ? hold_action : gesture === 'double_tap' ? double_tap_action : tap_action;
-    const own = configured?.action === 'toggle' ? detail.power : (detail.state ?? detail.bootTime);
-    const entity = moreInfoEntity(configured, {}) ?? own?.entity_id;
+    const target = { entity: (detail.state ?? detail.bootTime)?.entity_id, power: detail.power?.entity_id };
 
-    if (configured?.action === 'toggle' && !entity) {
-      return;
-    }
-
-    handleAction(this, this.hass, { entity, tap_action, hold_action, double_tap_action }, gesture);
+    runAction(this, this.hass, resolveAction(this.config, ev.detail.action, target));
   }
 
   static get styles(): CSSResultGroup {

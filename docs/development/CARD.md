@@ -25,6 +25,7 @@ frontend/src/
 ├── power.ts                     # Starting and stopping, and the wait for the answer
 ├── editor.ts                    # Visual editor — implements LovelaceCardEditor
 ├── types.ts                     # Card config interface
+├── actions.ts                   # What a configured action runs on, and who runs it
 ├── action-handler-directive.ts  # Lit directive: tap / hold / double-tap gestures
 └── localize/
     ├── localize.ts              # i18n helper
@@ -392,6 +393,8 @@ What is covered is the files that hold logic rather than rendering:
   recorder's answer, continuing it from live states and drawing it as a path.
 - `src/detail.ts` and `src/power.ts` — resolving one device and its facts, a pool's disks, the memory
   share and the sparkline scale; what a start or stop calls, when it asks and how a wait ends.
+- `src/actions.ts` — which action a gesture stands for, what it applies to, and that the ones newer
+  than `custom-card-helpers` reach Home Assistant as a `hass-action` event.
 
 `rows.ts`, `gauge.ts` and `history.ts` exist because that logic used to sit on the component, where the only way to check it
 was to render a card against a live Home Assistant.

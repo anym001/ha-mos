@@ -2,15 +2,7 @@ import { LitElement, html, nothing, TemplateResult, css, CSSResultGroup, Propert
 import { property, state } from 'lit/decorators.js';
 import { HassEntity } from 'home-assistant-js-websocket';
 import type { UnsubscribeFunc } from 'home-assistant-js-websocket';
-import {
-  HomeAssistant,
-  hasAction,
-  ActionConfig,
-  ActionHandlerEvent,
-  fireEvent,
-  handleAction,
-  LovelaceCardEditor,
-} from 'custom-card-helpers';
+import { HomeAssistant, ActionHandlerEvent, fireEvent, LovelaceCardEditor } from 'custom-card-helpers';
 
 import type { LovelaceGridOptions, MosCardConfig } from './types';
 import {
@@ -53,9 +45,7 @@ import {
   capRows,
   compareRows,
   countGroup,
-  fillPlaceholders,
   isFolded,
-  moreInfoEntity,
   readFoldState,
   showsMeasurements,
   splitByMosGroup,
@@ -64,6 +54,7 @@ import {
   writeFoldState,
 } from './rows';
 import type { FoldState, GroupCounts, MosGroupInfo, PlaceholderValues } from './rows';
+import { gestureOptions, resolveAction, runAction } from './actions';
 import { PowerControl } from './power';
 import type { PendingMap } from './power';
 import { HistoryLoader } from './history-loader';
@@ -952,10 +943,7 @@ export class MosCard extends LitElement {
         <div
           class="row-body"
           @action=${(ev: ActionHandlerEvent) => this.handleAction(ev, row)}
-          ${actionHandler({
-            hasHold: hasAction(this.config.hold_action),
-            hasDoubleClick: hasAction(this.config.double_tap_action),
-          })}
+          ${actionHandler(gestureOptions(this.config))}
           tabindex="0"
           role="button"
         >
@@ -1247,19 +1235,6 @@ export class MosCard extends LitElement {
     );
   }
 
-  /** The action the config names for one of the three gestures. */
-  private configuredAction(action: string): ActionConfig | undefined {
-    if (action === 'hold') {
-      return this.config?.hold_action;
-    }
-
-    if (action === 'double_tap') {
-      return this.config?.double_tap_action;
-    }
-
-    return this.config?.tap_action;
-  }
-
   /**
    * Route a row action.
    *
@@ -1267,44 +1242,17 @@ export class MosCard extends LitElement {
    * state entity — so a single `tap_action: more-info` opens the dialog for
    * whichever container was tapped.
    *
-   * `toggle` is the one action that cannot mean the state entity: that entity
-   * is a sensor, and Home Assistant would go looking for `sensor.turn_off`.
-   * What someone picking `toggle` means is the switch the row already offers as
-   * its power button, so the action is pointed at that instead. A row without
-   * one — a disk, a pool, the UPS — has nothing to toggle and does nothing,
-   * rather than reporting an entity Home Assistant cannot act on.
-   *
-   * A `more-info` action may name an entity of its own instead — `[[power]]`
-   * to open the row's switch rather than its sensor. `handleAction` only ever
-   * opens the entity it is handed here, so that one is lifted out of the action
-   * config on the way in; see `moreInfoEntity`.
+   * `toggle` goes to the row's power switch instead, and does nothing on a row
+   * without one: a disk, a pool, the UPS.
    */
   private handleAction(ev: ActionHandlerEvent, row: DeviceRow): void {
     if (!this.hass || !this.config || !ev.detail?.action) {
       return;
     }
 
-    const configured = this.configuredAction(ev.detail.action);
-    const toggling = configured?.action === 'toggle';
-
-    if (toggling && !row.powerEntity) {
-      return;
-    }
-
     const values = this.placeholderValues(row);
-    const rowEntity = toggling ? row.powerEntity?.entity_id : row.stateEntity?.entity_id;
 
-    handleAction(
-      this,
-      this.hass,
-      {
-        entity: moreInfoEntity(configured, values) ?? rowEntity,
-        tap_action: fillPlaceholders(this.config.tap_action, values),
-        hold_action: fillPlaceholders(this.config.hold_action, values),
-        double_tap_action: fillPlaceholders(this.config.double_tap_action, values),
-      },
-      ev.detail.action,
-    );
+    runAction(this, this.hass, resolveAction(this.config, ev.detail.action, values, values));
   }
 
   /**
