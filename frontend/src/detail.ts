@@ -210,14 +210,16 @@ export function resolveDevice(
     return 'not_found';
   }
 
-  const kind = detailKind(devices, device);
+  const index = entitiesByDevice(entities);
+  const own = index.get(device.id) ?? [];
+  // With every guest, disk, pool and UPS switched off in the integration, no device points to the server.
+  const isLoneServer = !device.model_id && own.some((entity) => entity.platform === 'mos');
+  const kind = detailKind(devices, device) ?? (isLoneServer ? 'server' : undefined);
 
   if (!kind) {
     return 'unsupported';
   }
 
-  const index = entitiesByDevice(entities);
-  const own = index.get(device.id) ?? [];
   const isServer = kind === 'server';
   const isGuest = isGuestKind(kind);
   const isDocker = kind === 'docker_container';
